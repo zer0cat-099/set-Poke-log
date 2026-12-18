@@ -54,25 +54,17 @@ class PhotoViewModel(
             locationMessage = "앱 설정에서 위치 권한을 허용해 주세요."
             return
         }
-        if (!locationRepository.isLocationEnabled()) {
-            locationMessage = "기기의 위치 서비스를 켜고 다시 확인해 주세요."
-            return
-        }
         locationMessage = "현재 위치를 확인하고 있어요."
         locationJob = viewModelScope.launch {
             try {
                 val result = withTimeoutOrNull(15_000) {
                     locationRepository.getCurrentLocation().first()
                 }
-                when {
-                    !locationRepository.isLocationEnabled() ->
-                        locationMessage = "기기의 위치 서비스를 켜고 다시 확인해 주세요."
-                    result == null ->
-                        locationMessage = "위치 수신이 지연되고 있어요. 다시 확인해 주세요."
-                    else -> {
-                        location = result
-                        locationMessage = null
-                    }
+                if (result == null) {
+                    locationMessage = "위치 수신이 지연되고 있어요. 다시 확인해 주세요."
+                } else {
+                    location = result
+                    locationMessage = null
                 }
             } catch (e: CancellationException) {
                 throw e
