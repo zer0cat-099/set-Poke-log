@@ -33,30 +33,37 @@ import com.example.setpokelog.data.PokemonRepository
 @Composable
 fun PhotoScreen() {
     val context = LocalContext.current
-    val viewModel = viewModel {
+    val photoViewModel = viewModel {
         PhotoViewModel(
             PhotoRepository(PhotoDataSource(context.applicationContext)),
-            LocationRepository(LocationDataSource(context.applicationContext)),
+            LocationRepository(LocationDataSource(context.applicationContext))
+        )
+    }
+    val pokemonViewModel = viewModel {
+        PokemonViewModel(
             PokemonRepository(PokemonDataSource())
         )
     }
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        viewModel.checkLocation(permissions.values.any { it })
+        photoViewModel.checkLocation(permissions.values.any { it })
     }
-    LifecycleStartEffect(viewModel) {
-        onStopOrDispose { viewModel.cancelLocationRequest() }
+    LifecycleStartEffect(photoViewModel) {
+        onStopOrDispose { photoViewModel.cancelLocationRequest() }
     }
     val takePictureLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture(),
-        onResult = viewModel::onPictureResult
-    )
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        photoViewModel.onPictureResult(success)
+        if (success) pokemonViewModel.resetMatch()
+    }
     val pickVisualMediaLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            viewModel.setPickImage(uri)
+            photoViewModel.setPickImage(uri)
+            pokemonViewModel.resetMatch()
         }
     }
 
@@ -66,39 +73,39 @@ fun PhotoScreen() {
     ) {
         Text("촬영·업로드", style = MaterialTheme.typography.titleLarge)
         Text("오늘을 기록해요.", style = MaterialTheme.typography.headlineSmall)
-        viewModel.photoUri?.let { uri ->
+        photoViewModel.photoUri?.let { uri ->
             AsyncImage(
                 model = uri,
                 contentDescription = "선택한 사진 미리보기",
                 modifier = Modifier.fillMaxWidth().height(180.dp)
             )
-            viewModel.pokemon?.let { pokemon ->
+            pokemonViewModel.pokemon?.let { pokemon ->
                 AsyncImage(
                     model = pokemon.sprites.imageUrl,
                     contentDescription = pokemon.name,
                     modifier = Modifier.fillMaxWidth().height(140.dp),
-                    onError = { viewModel.onPokemonImageError(pokemon) }
+                    onError = { pokemonViewModel.onPokemonImageError(pokemon) }
                 )
                 Text("No. ${pokemon.id} · ${pokemon.name}")
             }
-            viewModel.matchError?.let { Text(it) }
-            Button(onClick = viewModel::findPokemon, enabled = !viewModel.finding) {
+            pokemonViewModel.matchError?.let { Text(it) }
+            Button(onClick = pokemonViewModel::findPokemon, enabled = !pokemonViewModel.finding) {
                 Text(when {
-                    viewModel.finding -> "찾는 중…"
-                    viewModel.matchError != null -> "다시 시도"
-                    viewModel.pokemon != null -> "다시 찾기"
+                    pokemonViewModel.finding -> "찾는 중…"
+                    pokemonViewModel.matchError != null -> "다시 시도"
+                    pokemonViewModel.pokemon != null -> "다시 찾기"
                     else -> "포켓몬 찾기"
                 })
             }
         }
         Button(onClick = {
             try {
-                takePictureLauncher.launch(viewModel.prepareTakePicture())
+                takePictureLauncher.launch(photoViewModel.prepareTakePicture())
             } catch (_: SecurityException) {
-                viewModel.onPictureResult(false)
+                photoViewModel.onPictureResult(false)
                 Toast.makeText(context, "카메라 사용 권한을 확인해 주세요.", Toast.LENGTH_SHORT).show()
             } catch (_: ActivityNotFoundException) {
-                viewModel.onPictureResult(false)
+                photoViewModel.onPictureResult(false)
                 Toast.makeText(context, "촬영할 카메라 앱이 없어요.", Toast.LENGTH_SHORT).show()
             }
         }) {
@@ -118,9 +125,9 @@ fun PhotoScreen() {
         }) {
             Text("현재 위치 확인")
         }
-        viewModel.location?.let {
+        photoViewModel.location?.let {
             Text("위도 ${it.latitude} · 경도 ${it.longitude}")
         }
-        viewModel.locationMessage?.let { Text(it) }
+        photoViewModel.locationMessage?.let { Text(it) }
     }
 }
