@@ -9,7 +9,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +27,8 @@ import com.example.setpokelog.data.LocationDataSource
 import com.example.setpokelog.data.LocationRepository
 import com.example.setpokelog.data.PhotoDataSource
 import com.example.setpokelog.data.PhotoRepository
+import com.example.setpokelog.data.PokemonDataSource
+import com.example.setpokelog.data.PokemonRepository
 
 @Composable
 fun PhotoScreen() {
@@ -38,6 +43,11 @@ fun PhotoScreen() {
             LocationRepository(LocationDataSource(context.applicationContext))
         )
     }
+    val pokemonViewModel = viewModel {
+        PokemonViewModel(
+            PokemonRepository(PokemonDataSource())
+        )
+    }
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -47,19 +57,22 @@ fun PhotoScreen() {
         onStopOrDispose { locationViewModel.cancelLocationRequest() }
     }
     val takePictureLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.TakePicture(),
-        onResult = photoViewModel::onPictureResult
-    )
+        contract = ActivityResultContracts.TakePicture()
+    ) { success ->
+        photoViewModel.onPictureResult(success)
+        if (success) pokemonViewModel.resetMatch()
+    }
     val pickVisualMediaLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
             photoViewModel.setPickImage(uri)
+            pokemonViewModel.resetMatch()
         }
     }
 
     Column(
-        modifier = Modifier.padding(20.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("촬영·업로드", style = MaterialTheme.typography.titleLarge)
@@ -68,8 +81,26 @@ fun PhotoScreen() {
             AsyncImage(
                 model = uri,
                 contentDescription = "선택한 사진 미리보기",
-                modifier = Modifier.fillMaxWidth().weight(1f)
+                modifier = Modifier.fillMaxWidth().height(180.dp)
             )
+            pokemonViewModel.pokemon?.let { pokemon ->
+                AsyncImage(
+                    model = pokemon.sprites.imageUrl,
+                    contentDescription = pokemon.name,
+                    modifier = Modifier.fillMaxWidth().height(140.dp),
+                    onError = { pokemonViewModel.onPokemonImageError(pokemon) }
+                )
+                Text("No. ${pokemon.id} · ${pokemon.name}")
+            }
+            pokemonViewModel.matchError?.let { Text(it) }
+            Button(onClick = pokemonViewModel::findPokemon, enabled = !pokemonViewModel.finding) {
+                Text(when {
+                    pokemonViewModel.finding -> "찾는 중…"
+                    pokemonViewModel.matchError != null -> "다시 시도"
+                    pokemonViewModel.pokemon != null -> "다시 찾기"
+                    else -> "포켓몬 찾기"
+                })
+            }
         }
         Button(onClick = {
             try {
