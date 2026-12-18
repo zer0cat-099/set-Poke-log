@@ -1,0 +1,11 @@
+package com.example.setpokelog.data
+
+import android.content.Context
+import com.example.setpokelog.data.database.SetLog
+import com.example.setpokelog.data.database.SetLogDatabase
+
+class RoomDataSource(context: Context) {
+    private val dao = SetLogDatabase.getInstance(context).setLogDao()
+
+    suspend fun insert(log: SetLog): Long = dao.insert(log)
+}
