@@ -9,9 +9,9 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.setpokelog.data.LocationRepository
 import com.example.setpokelog.data.PhotoRepository
-import com.example.setpokelog.data.Pokemon
 import com.example.setpokelog.data.PokemonRepository
-import com.example.setpokelog.data.PokemonResult
+import com.example.setpokelog.data.Root
+import com.example.setpokelog.network.ApiResult
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
@@ -50,7 +50,7 @@ class PhotoViewModel(
         photoUri = uri
     }
 
-    var pokemon by mutableStateOf<Pokemon?>(null)
+    var pokemon by mutableStateOf<Root?>(null)
         private set
     var matchError by mutableStateOf<String?>(null)
         private set
@@ -67,17 +67,17 @@ class PhotoViewModel(
             val result = pokemonRepository.findPokemon()
             ensureActive()
             when (result) {
-                is PokemonResult.Success -> pokemon = result.pokemon
-                PokemonResult.NetworkError -> matchError = "네트워크 연결을 확인해 주세요."
-                PokemonResult.HttpError -> matchError = "서버 요청에 실패했어요."
-                PokemonResult.EmptyBody, PokemonResult.UnexpectedError ->
+                is ApiResult.Success -> pokemon = result.data
+                ApiResult.NetworkError -> matchError = "네트워크 연결을 확인해 주세요."
+                is ApiResult.HttpError -> matchError = "서버 요청에 실패했어요."
+                ApiResult.EmptyBody, is ApiResult.UnexpectedError ->
                     matchError = "포켓몬 정보를 불러오지 못했어요."
             }
             finding = false
         }
     }
 
-    fun onPokemonImageError(result: Pokemon) {
+    fun onPokemonImageError(result: Root) {
         if (pokemon !== result) return
         pokemon = null
         matchError = "포켓몬 이미지를 불러오지 못했어요."
