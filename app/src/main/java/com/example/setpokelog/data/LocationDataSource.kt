@@ -14,6 +14,8 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 
 class LocationDataSource(context: Context) {
+    // 않이 왜 LBSTest랑 LocationSample 코드가 다르지? 모르겠어....
+    // 일단 최신코드로 적용하긴 하는데 뭔지 몰루겟음....
     private val client = LocationServices.getFusedLocationProviderClient(context)
     private val request = LocationRequest.Builder(Priority.PRIORITY_BALANCED_POWER_ACCURACY, 5000)
         .setMinUpdateIntervalMillis(3000)
@@ -24,11 +26,17 @@ class LocationDataSource(context: Context) {
     fun observeLocation(): Flow<Location> = callbackFlow {
         val callback = object : LocationCallback() {
             override fun onLocationResult(result: LocationResult) {
-                result.lastLocation?.let { trySend(it) }
+                result.lastLocation?.let {
+                    trySend(it)
+                }
             }
         }
+
         client.requestLocationUpdates(request, callback, Looper.getMainLooper())
             .addOnFailureListener { close(it) }
-        awaitClose { client.removeLocationUpdates(callback) }
+
+        awaitClose {
+            client.removeLocationUpdates(callback)
+        }
     }
 }
