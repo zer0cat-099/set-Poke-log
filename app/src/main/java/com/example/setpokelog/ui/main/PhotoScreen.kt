@@ -35,7 +35,11 @@ fun PhotoScreen() {
     val context = LocalContext.current
     val photoViewModel = viewModel {
         PhotoViewModel(
-            PhotoRepository(PhotoDataSource(context.applicationContext)),
+            PhotoRepository(PhotoDataSource(context.applicationContext))
+        )
+    }
+    val locationViewModel = viewModel {
+        LocationViewModel(
             LocationRepository(LocationDataSource(context.applicationContext))
         )
     }
@@ -47,10 +51,10 @@ fun PhotoScreen() {
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        photoViewModel.checkLocation(permissions.values.any { it })
+        locationViewModel.checkLocation(permissions.values.any { it })
     }
-    LifecycleStartEffect(photoViewModel) {
-        onStopOrDispose { photoViewModel.cancelLocationRequest() }
+    LifecycleStartEffect(locationViewModel) {
+        onStopOrDispose { locationViewModel.cancelLocationRequest() }
     }
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture()
@@ -125,9 +129,9 @@ fun PhotoScreen() {
         }) {
             Text("현재 위치 확인")
         }
-        photoViewModel.location?.let {
+        locationViewModel.location?.let {
             Text("위도 ${it.latitude} · 경도 ${it.longitude}")
         }
-        photoViewModel.locationMessage?.let { Text(it) }
+        locationViewModel.locationMessage?.let { Text(it) }
     }
 }
