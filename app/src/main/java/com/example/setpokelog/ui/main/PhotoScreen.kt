@@ -28,29 +28,33 @@ import com.example.setpokelog.data.PhotoRepository
 @Composable
 fun PhotoScreen() {
     val context = LocalContext.current
-    val viewModel = viewModel {
+    val photoViewModel = viewModel {
         PhotoViewModel(
-            PhotoRepository(PhotoDataSource(context.applicationContext)),
+            PhotoRepository(PhotoDataSource(context.applicationContext))
+        )
+    }
+    val locationViewModel = viewModel {
+        LocationViewModel(
             LocationRepository(LocationDataSource(context.applicationContext))
         )
     }
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
-        viewModel.checkLocation(permissions.values.any { it })
+        locationViewModel.checkLocation(permissions.values.any { it })
     }
-    LifecycleStartEffect(viewModel) {
-        onStopOrDispose { viewModel.cancelLocationRequest() }
+    LifecycleStartEffect(locationViewModel) {
+        onStopOrDispose { locationViewModel.cancelLocationRequest() }
     }
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture(),
-        onResult = viewModel::onPictureResult
+        onResult = photoViewModel::onPictureResult
     )
     val pickVisualMediaLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            viewModel.setPickImage(uri)
+            photoViewModel.setPickImage(uri)
         }
     }
 
@@ -60,7 +64,7 @@ fun PhotoScreen() {
     ) {
         Text("촬영·업로드", style = MaterialTheme.typography.titleLarge)
         Text("오늘을 기록해요.", style = MaterialTheme.typography.headlineSmall)
-        viewModel.photoUri?.let { uri ->
+        photoViewModel.photoUri?.let { uri ->
             AsyncImage(
                 model = uri,
                 contentDescription = "선택한 사진 미리보기",
@@ -69,12 +73,12 @@ fun PhotoScreen() {
         }
         Button(onClick = {
             try {
-                takePictureLauncher.launch(viewModel.prepareTakePicture())
+                takePictureLauncher.launch(photoViewModel.prepareTakePicture())
             } catch (_: SecurityException) {
-                viewModel.onPictureResult(false)
+                photoViewModel.onPictureResult(false)
                 Toast.makeText(context, "카메라 사용 권한을 확인해 주세요.", Toast.LENGTH_SHORT).show()
             } catch (_: ActivityNotFoundException) {
-                viewModel.onPictureResult(false)
+                photoViewModel.onPictureResult(false)
                 Toast.makeText(context, "촬영할 카메라 앱이 없어요.", Toast.LENGTH_SHORT).show()
             }
         }) {
@@ -94,9 +98,9 @@ fun PhotoScreen() {
         }) {
             Text("현재 위치 확인")
         }
-        viewModel.location?.let {
+        locationViewModel.location?.let {
             Text("위도 ${it.latitude} · 경도 ${it.longitude}")
         }
-        viewModel.locationMessage?.let { Text(it) }
+        locationViewModel.locationMessage?.let { Text(it) }
     }
 }
