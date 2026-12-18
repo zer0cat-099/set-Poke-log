@@ -13,8 +13,10 @@ class PhotoViewModel(private val photoRepository: PhotoRepository) : ViewModel()
 
     private var tempUri: Uri? = null
 
-    fun prepareTakePicture(): Uri = photoRepository.getTempPhotoUri().also {
-        tempUri = it
+    fun prepareTakePicture(): Uri {
+        return photoRepository.getTempPhotoUri().also {
+            tempUri = it
+        }
     }
 
     fun onPictureResult(success: Boolean) {
