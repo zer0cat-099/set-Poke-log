@@ -1,5 +1,6 @@
 package com.example.setpokelog.ui.main
 
+import android.Manifest
 import android.content.ActivityNotFoundException
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -16,8 +17,11 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.example.setpokelog.data.LocationDataSource
+import com.example.setpokelog.data.LocationRepository
 import com.example.setpokelog.data.PhotoDataSource
 import com.example.setpokelog.data.PhotoRepository
 
@@ -25,7 +29,18 @@ import com.example.setpokelog.data.PhotoRepository
 fun PhotoScreen() {
     val context = LocalContext.current
     val viewModel = viewModel {
-        PhotoViewModel(PhotoRepository(PhotoDataSource(context.applicationContext)))
+        PhotoViewModel(
+            PhotoRepository(PhotoDataSource(context.applicationContext)),
+            LocationRepository(LocationDataSource(context.applicationContext))
+        )
+    }
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        viewModel.checkLocation(permissions.values.any { it })
+    }
+    LifecycleStartEffect(viewModel) {
+        onStopOrDispose { viewModel.cancelLocationRequest() }
     }
     val takePictureLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.TakePicture(),
@@ -72,5 +87,16 @@ fun PhotoScreen() {
         }) {
             Text("갤러리에서 선택")
         }
+        Button(onClick = {
+            locationLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }) {
+            Text("현재 위치 확인")
+        }
+        viewModel.location?.let {
+            Text("위도 ${it.latitude} · 경도 ${it.longitude}")
+        }
+        viewModel.locationMessage?.let { Text(it) }
     }
 }
