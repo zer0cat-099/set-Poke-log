@@ -5,10 +5,24 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
+import com.example.setpokelog.data.PhotoRepository
 
-class PhotoViewModel : ViewModel() {
+class PhotoViewModel(private val photoRepository: PhotoRepository) : ViewModel() {
     var photoUri by mutableStateOf<Uri?>(null)
         private set
+
+    private var tempUri: Uri? = null
+
+    fun prepareTakePicture(): Uri = photoRepository.getTempPhotoUri().also {
+        tempUri = it
+    }
+
+    fun onPictureResult(success: Boolean) {
+        if (success) {
+            tempUri?.let { photoUri = it }
+        }
+        tempUri = null
+    }
 
     fun setPickImage(uri: Uri) {
         photoUri = uri
