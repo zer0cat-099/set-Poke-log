@@ -1,5 +1,8 @@
 package com.example.setpokelog.ui.main
 
+import android.Manifest
+import android.content.ActivityNotFoundException
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,17 +15,46 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.example.setpokelog.data.LocationDataSource
+import com.example.setpokelog.data.LocationRepository
+import com.example.setpokelog.data.PhotoDataSource
+import com.example.setpokelog.data.PhotoRepository
 
 @Composable
-fun PhotoScreen(viewModel: PhotoViewModel = viewModel()) {
+fun PhotoScreen() {
+    val context = LocalContext.current
+    val photoViewModel = viewModel {
+        PhotoViewModel(
+            PhotoRepository(PhotoDataSource(context.applicationContext))
+        )
+    }
+    val locationViewModel = viewModel {
+        LocationViewModel(
+            LocationRepository(LocationDataSource(context.applicationContext))
+        )
+    }
+    val locationLauncher = rememberLauncherForActivityResult(
+        ActivityResultContracts.RequestMultiplePermissions()
+    ) { permissions ->
+        locationViewModel.checkLocation(permissions.values.any { it })
+    }
+    LifecycleStartEffect(locationViewModel) {
+        onStopOrDispose { locationViewModel.cancelLocationRequest() }
+    }
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+        onResult = photoViewModel::onPictureResult
+    )
     val pickVisualMediaLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
         if (uri != null) {
-            viewModel.setPickImage(uri)
+            photoViewModel.setPickImage(uri)
         }
     }
 
@@ -32,12 +64,25 @@ fun PhotoScreen(viewModel: PhotoViewModel = viewModel()) {
     ) {
         Text("촬영·업로드", style = MaterialTheme.typography.titleLarge)
         Text("오늘을 기록해요.", style = MaterialTheme.typography.headlineSmall)
-        viewModel.photoUri?.let { uri ->
+        photoViewModel.photoUri?.let { uri ->
             AsyncImage(
                 model = uri,
                 contentDescription = "선택한 사진 미리보기",
                 modifier = Modifier.fillMaxWidth().weight(1f)
             )
+        }
+        Button(onClick = {
+            try {
+                takePictureLauncher.launch(photoViewModel.prepareTakePicture())
+            } catch (_: SecurityException) {
+                photoViewModel.onPictureResult(false)
+                Toast.makeText(context, "카메라 사용 권한을 확인해 주세요.", Toast.LENGTH_SHORT).show()
+            } catch (_: ActivityNotFoundException) {
+                photoViewModel.onPictureResult(false)
+                Toast.makeText(context, "촬영할 카메라 앱이 없어요.", Toast.LENGTH_SHORT).show()
+            }
+        }) {
+            Text("사진 촬영하기")
         }
         Button(onClick = {
             pickVisualMediaLauncher.launch(
@@ -46,5 +91,16 @@ fun PhotoScreen(viewModel: PhotoViewModel = viewModel()) {
         }) {
             Text("갤러리에서 선택")
         }
+        Button(onClick = {
+            locationLauncher.launch(
+                arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
+            )
+        }) {
+            Text("현재 위치 확인")
+        }
+        locationViewModel.location?.let {
+            Text("위도 ${it.latitude} · 경도 ${it.longitude}")
+        }
+        locationViewModel.locationMessage?.let { Text(it) }
     }
 }
