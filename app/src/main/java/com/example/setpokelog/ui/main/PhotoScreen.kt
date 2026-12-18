@@ -1,5 +1,7 @@
 package com.example.setpokelog.ui.main
 
+import android.content.ActivityNotFoundException
+import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -12,12 +14,23 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.example.setpokelog.data.PhotoDataSource
+import com.example.setpokelog.data.PhotoRepository
 
 @Composable
-fun PhotoScreen(viewModel: PhotoViewModel = viewModel()) {
+fun PhotoScreen() {
+    val context = LocalContext.current
+    val viewModel = viewModel {
+        PhotoViewModel(PhotoRepository(PhotoDataSource(context.applicationContext)))
+    }
+    val takePictureLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.TakePicture(),
+        onResult = viewModel::onPictureResult
+    )
     val pickVisualMediaLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.PickVisualMedia()
     ) { uri ->
@@ -38,6 +51,19 @@ fun PhotoScreen(viewModel: PhotoViewModel = viewModel()) {
                 contentDescription = "선택한 사진 미리보기",
                 modifier = Modifier.fillMaxWidth().weight(1f)
             )
+        }
+        Button(onClick = {
+            try {
+                takePictureLauncher.launch(viewModel.prepareTakePicture())
+            } catch (_: SecurityException) {
+                viewModel.onPictureResult(false)
+                Toast.makeText(context, "카메라 사용 권한을 확인해 주세요.", Toast.LENGTH_SHORT).show()
+            } catch (_: ActivityNotFoundException) {
+                viewModel.onPictureResult(false)
+                Toast.makeText(context, "촬영할 카메라 앱이 없어요.", Toast.LENGTH_SHORT).show()
+            }
+        }) {
+            Text("사진 촬영하기")
         }
         Button(onClick = {
             pickVisualMediaLauncher.launch(
