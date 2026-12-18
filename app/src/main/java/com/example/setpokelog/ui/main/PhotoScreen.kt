@@ -9,7 +9,10 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -24,6 +27,8 @@ import com.example.setpokelog.data.LocationDataSource
 import com.example.setpokelog.data.LocationRepository
 import com.example.setpokelog.data.PhotoDataSource
 import com.example.setpokelog.data.PhotoRepository
+import com.example.setpokelog.data.PokemonDataSource
+import com.example.setpokelog.data.PokemonRepository
 
 @Composable
 fun PhotoScreen() {
@@ -31,7 +36,8 @@ fun PhotoScreen() {
     val viewModel = viewModel {
         PhotoViewModel(
             PhotoRepository(PhotoDataSource(context.applicationContext)),
-            LocationRepository(LocationDataSource(context.applicationContext))
+            LocationRepository(LocationDataSource(context.applicationContext)),
+            PokemonRepository(PokemonDataSource())
         )
     }
     val locationLauncher = rememberLauncherForActivityResult(
@@ -55,7 +61,7 @@ fun PhotoScreen() {
     }
 
     Column(
-        modifier = Modifier.padding(20.dp),
+        modifier = Modifier.verticalScroll(rememberScrollState()).padding(20.dp),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text("촬영·업로드", style = MaterialTheme.typography.titleLarge)
@@ -64,8 +70,26 @@ fun PhotoScreen() {
             AsyncImage(
                 model = uri,
                 contentDescription = "선택한 사진 미리보기",
-                modifier = Modifier.fillMaxWidth().weight(1f)
+                modifier = Modifier.fillMaxWidth().height(180.dp)
             )
+            viewModel.pokemon?.let { pokemon ->
+                AsyncImage(
+                    model = pokemon.sprites.imageUrl,
+                    contentDescription = pokemon.name,
+                    modifier = Modifier.fillMaxWidth().height(140.dp),
+                    onError = { viewModel.onPokemonImageError(pokemon) }
+                )
+                Text("No. ${pokemon.id} · ${pokemon.name}")
+            }
+            viewModel.matchError?.let { Text(it) }
+            Button(onClick = viewModel::findPokemon, enabled = !viewModel.finding) {
+                Text(when {
+                    viewModel.finding -> "찾는 중…"
+                    viewModel.matchError != null -> "다시 시도"
+                    viewModel.pokemon != null -> "다시 찾기"
+                    else -> "포켓몬 찾기"
+                })
+            }
         }
         Button(onClick = {
             try {
