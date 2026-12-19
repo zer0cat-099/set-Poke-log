@@ -1,11 +1,18 @@
 package com.example.setpokelog.data
 
 import android.content.Context
+import com.example.setpokelog.data.database.DailyBerry
 import com.example.setpokelog.data.database.SetLog
 import com.example.setpokelog.data.database.SetLogDatabase
 
 class RoomDataSource(context: Context) {
-    private val dao = SetLogDatabase.getInstance(context).setLogDao()
+    private val database = SetLogDatabase.getInstance(context)
+    private val dao = database.setLogDao()
+    private val berryDao = database.dailyBerryDao()
+
+    fun getDailyBerries() = berryDao.getDailyBerries()
+
+    suspend fun saveDailyBerry(berry: DailyBerry) = berryDao.save(berry)
 
     fun getAllLogs() = dao.getAllLogs()
 
