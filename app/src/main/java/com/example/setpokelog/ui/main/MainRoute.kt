@@ -33,6 +33,7 @@ import com.example.setpokelog.data.PhotoRepository
 import com.example.setpokelog.data.PokemonDataSource
 import com.example.setpokelog.data.PokemonRepository
 
+private const val MATCH = "match"
 private const val PHOTO = "photo"
 private const val LOG_LIST = "logList"
 
@@ -63,7 +64,10 @@ fun MainRoute() {
 
     fun openLogList() {
         showMap = false
-        navController.navigate(LOG_LIST) { launchSingleTop = true }
+        navController.navigate(LOG_LIST) {
+            if (navController.currentDestination?.route == MATCH) popUpTo(PHOTO)
+            launchSingleTop = true
+        }
     }
 
     LaunchedEffect(photoViewModel.saveSucceeded) {
@@ -78,6 +82,7 @@ fun MainRoute() {
     Scaffold(
         containerColor = Color(0xFFFFFCF5),
         bottomBar = {
+            if (currentRoute == MATCH) return@Scaffold
             NavigationBar(containerColor = Color(0xFFFFFCF5)) {
                 val colors = NavigationBarItemDefaults.colors(
                     selectedIconColor = Color(0xFF35663A),
@@ -108,7 +113,29 @@ fun MainRoute() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(PHOTO) {
-                PhotoScreen(photoViewModel, locationViewModel, pokemonViewModel)
+                PhotoScreen(photoViewModel) {
+                    locationViewModel.clearLocation()
+                    pokemonViewModel.resetMatch()
+                    pokemonViewModel.findPokemon()
+                    navController.navigate(MATCH) { launchSingleTop = true }
+                }
+            }
+            composable(MATCH) {
+                if (photoViewModel.photoUri == null) {
+                    LaunchedEffect(Unit) {
+                        if (navController.currentDestination?.route == MATCH) {
+                            navController.popBackStack()
+                        }
+                    }
+                } else {
+                    MatchScreen(photoViewModel, locationViewModel, pokemonViewModel) {
+                        if (navController.currentDestination?.route == MATCH) {
+                            navController.popBackStack()
+                            pokemonViewModel.resetMatch()
+                            locationViewModel.clearLocation()
+                        }
+                    }
+                }
             }
             composable(LOG_LIST) {
                 BackHandler(enabled = showMap) { showMap = false }
