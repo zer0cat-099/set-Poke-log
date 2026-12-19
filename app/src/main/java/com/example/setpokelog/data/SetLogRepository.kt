@@ -14,6 +14,11 @@ class SetLogRepository(context: Context) {
 
     fun getAllLogs() = roomDataSource.getAllLogs()
 
+    suspend fun delete(log: SetLog) = withContext(Dispatchers.IO + NonCancellable) {
+        check(roomDataSource.delete(log) == 1)
+        photoDataSource.deleteInternalPhoto(log.photoUri)
+    }
+
     suspend fun replacePhoto(log: SetLog, uri: Uri) = withContext(Dispatchers.IO) {
         val file = photoDataSource.copyToInternalStorage(uri)
         // DB 반영과 사본 정리 사이에 화면이 닫혀도 저장한 파일은 유지한다.
