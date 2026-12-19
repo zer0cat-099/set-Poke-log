@@ -23,13 +23,13 @@ class LocationViewModel(
         private set
     private var locationJob: Job? = null
 
-    fun checkLocation(permitted: Boolean) {
+    var checkingLocation by mutableStateOf(false)
+        private set
+
+    fun checkLocation() {
         cancelLocationRequest()
         location = null
-        if (!permitted) {
-            locationMessage = "앱 설정에서 위치 권한을 허용해 주세요."
-            return
-        }
+        checkingLocation = true
         locationMessage = "현재 위치를 확인하고 있어요."
         locationJob = viewModelScope.launch {
             try {
@@ -49,6 +49,7 @@ class LocationViewModel(
             } catch (_: Exception) {
                 locationMessage = "위치 요청에 실패했어요. 잠시 후 다시 확인해 주세요."
             }
+            checkingLocation = false
         }
     }
 
@@ -60,6 +61,7 @@ class LocationViewModel(
     fun cancelLocationRequest() {
         locationJob?.cancel()
         locationJob = null
+        checkingLocation = false
         locationMessage = null
     }
 }
