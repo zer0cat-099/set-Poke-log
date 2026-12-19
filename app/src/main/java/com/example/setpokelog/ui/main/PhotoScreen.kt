@@ -23,6 +23,7 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
+import com.example.setpokelog.R
 import com.example.setpokelog.data.LocationDataSource
 import com.example.setpokelog.data.LocationRepository
 import com.example.setpokelog.data.PhotoDataSource
@@ -45,7 +46,7 @@ fun PhotoScreen() {
     }
     val pokemonViewModel = viewModel {
         PokemonViewModel(
-            PokemonRepository(PokemonDataSource())
+            PokemonRepository(PokemonDataSource(context.getString(R.string.api_url)))
         )
     }
     val locationLauncher = rememberLauncherForActivityResult(
