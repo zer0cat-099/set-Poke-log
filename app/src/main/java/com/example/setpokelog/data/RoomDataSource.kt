@@ -10,4 +10,6 @@ class RoomDataSource(context: Context) {
     fun getAllLogs() = dao.getAllLogs()
 
     suspend fun insert(log: SetLog): Long = dao.insert(log)
+
+    suspend fun update(log: SetLog): Int = dao.update(log)
 }

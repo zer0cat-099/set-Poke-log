@@ -7,6 +7,15 @@ import java.io.File
 import java.io.IOException
 
 class PhotoDataSource(private val context: Context) {
+    fun deleteInternalPhoto(photoUri: String) {
+        val uri = Uri.parse(photoUri)
+        if (uri.scheme != "file") return
+        val file = File(uri.path ?: return)
+        if (file.parentFile == File(context.filesDir, "images") && file.isFile) {
+            file.delete()
+        }
+    }
+
     fun createTempImageUri(): Uri {
         val dir = File(context.cacheDir, "images").apply { mkdirs() }
         val file = File(dir, "IMG_${System.currentTimeMillis()}.jpg")

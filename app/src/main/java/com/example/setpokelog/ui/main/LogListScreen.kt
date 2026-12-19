@@ -1,7 +1,11 @@
 package com.example.setpokelog.ui.main
 
 import android.text.format.DateFormat
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.PickVisualMediaRequest
+import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -10,11 +14,23 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.ContentScale
@@ -38,6 +54,7 @@ fun LogListScreen() {
             PokemonRepository(PokemonDataSource(context.getString(R.string.api_url)))
         )
     }
+    val picker = rememberLauncherForActivityResult(PickVisualMedia(), logViewModel::selectPhoto)
     val logs = logViewModel.logs
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text("나의 셋로그", style = MaterialTheme.typography.titleLarge)
@@ -50,14 +67,44 @@ fun LogListScreen() {
                 LaunchedEffect(log.pokemonId) {
                     logViewModel.loadPokemon(log.pokemonId)
                 }
-                LogCard(log, logViewModel.pokemonById[log.pokemonId])
+                LogCard(log, logViewModel.pokemonById[log.pokemonId]) {
+                    logViewModel.startEdit(log.id)
+                    picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageOnly))
+                }
             }
         }
+    }
+    logViewModel.replacement?.let { photo ->
+        AlertDialog(
+            onDismissRequest = { logViewModel.selectPhoto(null) },
+            title = { Text("사진 수정") },
+            text = {
+                Column {
+                    AsyncImage(
+                        model = photo,
+                        contentDescription = "교체할 사진",
+                        modifier = Modifier.fillMaxWidth().height(200.dp)
+                    )
+                    if (logViewModel.editFailed) Text("사진을 저장하지 못했어요.")
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !logViewModel.saving, onClick = logViewModel::savePhoto) {
+                    Text("저장")
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !logViewModel.saving, onClick = { logViewModel.selectPhoto(null) }) {
+                    Text("취소")
+                }
+            }
+        )
     }
 }
 
 @Composable
-private fun LogCard(log: SetLog, pokemon: Root?) {
+private fun LogCard(log: SetLog, pokemon: Root?, onEdit: () -> Unit) {
+    var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = DateFormat.format("yyyy.MM.dd", log.savedAt).toString(),
@@ -82,12 +129,26 @@ private fun LogCard(log: SetLog, pokemon: Root?) {
                         modifier = Modifier.size(52.dp)
                     )
                 }
-                Column {
+                Column(Modifier.weight(1f)) {
                     Text(pokemon?.name ?: "No. ${log.pokemonId}")
                     Text(
                         text = DateFormat.format("a h:mm", log.savedAt).toString(),
                         style = MaterialTheme.typography.bodySmall
                     )
+                }
+                Box {
+                    IconButton(onClick = { expanded = true }) {
+                        Icon(Icons.Default.MoreVert, contentDescription = "셋로그 더보기")
+                    }
+                    DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+                        DropdownMenuItem(
+                            text = { Text("사진 수정") },
+                            onClick = {
+                                expanded = false
+                                onEdit()
+                            }
+                        )
+                    }
                 }
             }
         }
