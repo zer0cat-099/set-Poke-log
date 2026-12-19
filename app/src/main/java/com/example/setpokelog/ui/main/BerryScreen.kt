@@ -24,6 +24,7 @@ import com.example.setpokelog.R
 import com.example.setpokelog.data.BerryDataSource
 import com.example.setpokelog.data.BerryRepository
 import com.example.setpokelog.data.database.SetLog
+import android.util.Log
 
 @Composable
 fun BerryScreen(logs: List<SetLog>) {
@@ -58,17 +59,13 @@ fun BerryScreen(logs: List<SetLog>) {
                             modifier = Modifier.size(56.dp)
                         )
                         Column {
-                            Text("No. ${berry.id} ${berry.name}", style = MaterialTheme.typography.titleMedium)
+                            Text("${berry.name}", style = MaterialTheme.typography.titleMedium)
                             Text(berry.description)
                         }
                     }
                 }
                 if (berryViewModel.failed) {
-                    item {
-                        TextButton(onClick = { berryViewModel.showCandidates(date) }) {
-                            Text("이미지 다시 받기")
-                        }
-                    }
+                    Log.e("berryImage", "베리 이미지를 불러오는 데 실패했습니다.")
                 }
             }
         },
