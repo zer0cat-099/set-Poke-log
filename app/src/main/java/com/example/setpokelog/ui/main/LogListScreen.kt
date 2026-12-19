@@ -11,6 +11,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material3.AlertDialog
@@ -28,6 +29,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -42,9 +44,10 @@ import com.example.setpokelog.data.PokemonRepository
 import com.example.setpokelog.data.Root
 import com.example.setpokelog.data.SetLogRepository
 import com.example.setpokelog.data.database.SetLog
+import java.util.Locale
 
 @Composable
-fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit) {
+fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit, onCloseMap: () -> Unit) {
     val context = LocalContext.current
     val logViewModel = viewModel {
         LogViewModel(
@@ -53,9 +56,18 @@ fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit) {
         )
     }
     val logs = logViewModel.logs
+    val listState = rememberLazyListState()
+    var selectedLogId by rememberSaveable { mutableStateOf<Long?>(null) }
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         if (showMap) {
-            MapScreen(logs)
+            MapScreen(logs) { id ->
+                val index = logs.indexOfFirst { it.id == id }
+                if (index >= 0) {
+                    selectedLogId = id
+                    listState.requestScrollToItem(index)
+                }
+                onCloseMap()
+            }
             return@Column
         }
         Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
@@ -66,14 +78,14 @@ fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit) {
             Text("아직 저장한 셋로그가 없어요.")
         }
         if (logs.isNotEmpty()) BerryScreen(logs)
-        // Lazy 껄룸 오랜만
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(logs, key = { it.id }) { log ->
                 LaunchedEffect(log.pokemonId) {
                     logViewModel.loadPokemon(log.pokemonId)
                 }
                 LogCard(
                     log = log,
+                    showLocation = log.id == selectedLogId,
                     pokemon = logViewModel.pokemonById[log.pokemonId],
                     onEdit = { logViewModel.editCaption(log) },
                     onDelete = { logViewModel.selectForDelete(log) }
@@ -140,13 +152,20 @@ fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit) {
 }
 
 @Composable
-private fun LogCard(log: SetLog, pokemon: Root?, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun LogCard(log: SetLog, showLocation: Boolean, pokemon: Root?, onEdit: () -> Unit, onDelete: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
             text = DateFormat.format("yyyy.MM.dd", log.savedAt).toString(),
             style = MaterialTheme.typography.titleMedium
         )
+        if (showLocation) {
+            Text(
+                text = String.format(Locale.KOREA, "위도 %.6f · 경도 %.6f", log.latitude, log.longitude),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.primary
+            )
+        }
         Card {
             AsyncImage(
                 model = log.photoUri,

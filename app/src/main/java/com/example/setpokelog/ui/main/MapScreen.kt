@@ -40,7 +40,6 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
-import java.util.Locale
 
 @Composable
 fun MapButton(onClick: () -> Unit) {
@@ -48,7 +47,7 @@ fun MapButton(onClick: () -> Unit) {
 }
 
 @Composable
-fun MapScreen(logs: List<SetLog>) {
+fun MapScreen(logs: List<SetLog>, onMarkerClick: (Long) -> Unit) {
     Text("추억 지도", style = MaterialTheme.typography.titleLarge)
     val context = LocalContext.current
     val apiKey = remember(context) {
@@ -111,9 +110,10 @@ fun MapScreen(logs: List<SetLog>) {
                             icon = icon,
                             anchor = if (icon == null) Offset(0.5f, 1f) else Offset(0.5f, 0.5f),
                             title = "셋로그 위치",
-                            snippet = String.format(
-                                Locale.KOREA, "위도 %.6f · 경도 %.6f", log.latitude, log.longitude
-                            )
+                            onClick = {
+                                onMarkerClick(log.id)
+                                true
+                            }
                         )
                     }
                 }
