@@ -5,7 +5,6 @@ import android.database.sqlite.SQLiteException
 import android.net.Uri
 import com.example.setpokelog.data.database.SetLog
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.withContext
 
 class SetLogRepository(context: Context) {
@@ -14,7 +13,7 @@ class SetLogRepository(context: Context) {
 
     fun getAllLogs() = roomDataSource.getAllLogs()
 
-    suspend fun delete(log: SetLog) = withContext(Dispatchers.IO + NonCancellable) {
+    suspend fun delete(log: SetLog) = withContext(Dispatchers.IO) {
         check(roomDataSource.delete(log) == 1)
         photoDataSource.deleteInternalPhoto(log.photoUri)
     }
