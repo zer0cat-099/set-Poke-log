@@ -4,8 +4,6 @@ import android.content.Context
 import android.net.Uri
 import com.example.setpokelog.data.database.SetLog
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.NonCancellable
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
 class SetLogRepository(context: Context) {
@@ -17,21 +15,15 @@ class SetLogRepository(context: Context) {
         pokemonId: Int,
         latitude: Double,
         longitude: Double
-    ): Long = withContext(Dispatchers.IO) {
+    ): Long = withContext(Dispatchers.IO) { // DB 추가작업이므로 Coroutine의 scope 변경  엥
         val file = photoDataSource.copyToInternalStorage(photoUri)
-        try {
-            ensureActive()
-            val log = SetLog(
-                photoUri = Uri.fromFile(file).toString(),
-                pokemonId = pokemonId,
-                savedAt = System.currentTimeMillis(),
-                latitude = latitude,
-                longitude = longitude
-            )
-            withContext(NonCancellable) { roomDataSource.insert(log) }
-        } catch (e: Exception) {
-            file.delete()
-            throw e
-        }
+        val log = SetLog(
+            photoUri = Uri.fromFile(file).toString(),
+            pokemonId = pokemonId,
+            savedAt = System.currentTimeMillis(),
+            latitude = latitude,
+            longitude = longitude
+        )
+        roomDataSource.insert(log)
     }
 }
