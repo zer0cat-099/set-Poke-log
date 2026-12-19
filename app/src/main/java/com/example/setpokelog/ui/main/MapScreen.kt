@@ -1,6 +1,12 @@
 package com.example.setpokelog.ui.main
 
 import android.content.pm.PackageManager
+import android.graphics.Bitmap
+import android.graphics.Canvas
+import android.graphics.Color
+import android.graphics.Paint
+import android.graphics.Path
+import android.graphics.RectF
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -13,6 +19,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
@@ -33,6 +40,7 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
+import java.util.Locale
 
 @Composable
 fun MapButton(onClick: () -> Unit) {
@@ -93,18 +101,44 @@ fun MapScreen(logs: List<SetLog>) {
                     val result = SingletonImageLoader.get(context).execute(request)
                     if (result is SuccessResult) {
                         val bitmap = result.image.toBitmap(iconSize, iconSize)
-                        value = BitmapDescriptorFactory.fromBitmap(bitmap)
+                        value = roundMarkerIcon(bitmap, iconSize)
                     }
                 }
                 entries.forEach { log ->
                     key(log.id) {
                         Marker(
                             state = rememberMarkerState(position = positions.getValue(log.id)),
-                            icon = icon
+                            icon = icon,
+                            anchor = if (icon == null) Offset(0.5f, 1f) else Offset(0.5f, 0.5f),
+                            title = "셋로그 위치",
+                            snippet = String.format(
+                                Locale.KOREA, "위도 %.6f · 경도 %.6f", log.latitude, log.longitude
+                            )
                         )
                     }
                 }
             }
         }
     }
+}
+
+private fun roundMarkerIcon(image: Bitmap, size: Int): BitmapDescriptor {
+    val bitmap = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+    val canvas = Canvas(bitmap)
+    val radius = size / 2f
+    val border = size / 48f
+    val paint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+    paint.color = Color.WHITE
+    canvas.drawCircle(radius, radius, radius - border / 2, paint)
+    canvas.save()
+    canvas.clipPath(Path().apply {
+        addCircle(radius, radius, radius - border / 2, Path.Direction.CW)
+    })
+    canvas.drawBitmap(image, null, RectF(border, border, size - border, size - border), paint)
+    canvas.restore()
+    paint.style = Paint.Style.STROKE
+    paint.strokeWidth = border
+    paint.color = Color.rgb(107, 114, 128)
+    canvas.drawCircle(radius, radius, radius - border / 2, paint)
+    return BitmapDescriptorFactory.fromBitmap(bitmap)
 }
