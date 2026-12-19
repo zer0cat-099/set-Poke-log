@@ -1,3 +1,4 @@
 <resources>
     <string name="app_name">SetPokeLog</string>
+    <string name="api_url" translatable="false">https://pokeapi.co/api/v2/</string>
 </resources>
