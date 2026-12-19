@@ -22,38 +22,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
-import com.example.setpokelog.R
-import com.example.setpokelog.data.LocationDataSource
-import com.example.setpokelog.data.LocationRepository
-import com.example.setpokelog.data.SetLogRepository
-import com.example.setpokelog.data.PhotoDataSource
-import com.example.setpokelog.data.PhotoRepository
-import com.example.setpokelog.data.PokemonDataSource
-import com.example.setpokelog.data.PokemonRepository
 
 @Composable
-fun PhotoScreen() {
+fun PhotoScreen(
+    photoViewModel: PhotoViewModel,
+    locationViewModel: LocationViewModel,
+    pokemonViewModel: PokemonViewModel
+) {
     val context = LocalContext.current
-    val photoViewModel = viewModel {
-        PhotoViewModel(
-            PhotoRepository(PhotoDataSource(context.applicationContext)),
-            SetLogRepository(context.applicationContext)
-        )
-    }
-    val locationViewModel = viewModel {
-        LocationViewModel(
-            LocationRepository(LocationDataSource(context.applicationContext))
-        )
-    }
-    val pokemonViewModel = viewModel {
-        PokemonViewModel(
-            PokemonRepository(PokemonDataSource(context.getString(R.string.api_url)))
-        )
-    }
-    val saving = photoViewModel.saving
     val saveSucceeded = photoViewModel.saveSucceeded
+    val saving = photoViewModel.saving || saveSucceeded == true
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -154,7 +133,7 @@ fun PhotoScreen() {
                 onValueChange = photoViewModel::changeCaption,
                 label = { Text("한 줄 평 (선택)") },
                 singleLine = true,
-                enabled = !saving && saveSucceeded != true,
+                enabled = !saving,
                 modifier = Modifier.fillMaxWidth()
             )
             if (location == null) Text("저장하려면 현재 위치를 확인해 주세요.")
@@ -164,12 +143,11 @@ fun PhotoScreen() {
                         photoViewModel.saveLog(pokemon.id, location.latitude, location.longitude)
                     }
                 },
-                enabled = location != null && !saving && saveSucceeded != true,
+                enabled = location != null && !saving,
                 modifier = Modifier.fillMaxWidth()
             ) {
                 Text(when {
                     saving -> "저장 중…"
-                    saveSucceeded == true -> "셋로그 저장 완료"
                     saveSucceeded == false -> "다시 저장하기"
                     else -> "셋로그 저장하기"
                 })

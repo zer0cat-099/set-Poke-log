@@ -52,6 +52,11 @@ class LocationViewModel(
         }
     }
 
+    fun clearLocation() {
+        cancelLocationRequest()
+        location = null
+    }
+
     fun cancelLocationRequest() {
         locationJob?.cancel()
         locationJob = null
