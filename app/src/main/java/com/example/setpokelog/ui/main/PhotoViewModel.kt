@@ -67,14 +67,14 @@ class PhotoViewModel(
         _saveSucceeded = null
     }
 
-    fun saveLog(pokemonId: Int, latitude: Double, longitude: Double) {
+    fun saveLog(pokemonId: Int, koreanName: String, latitude: Double, longitude: Double) {
         val uri = photoUri ?: return
         if (saving || saveSucceeded == true) return
         _saving = true
         _saveSucceeded = null
         viewModelScope.launch {
             try {
-                logRepository.save(uri, pokemonId, latitude, longitude, caption)
+                logRepository.save(uri, pokemonId, koreanName, latitude, longitude, caption)
                 _saveSucceeded = true
             } catch (e: CancellationException) {
                 throw e

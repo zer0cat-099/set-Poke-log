@@ -30,6 +30,7 @@ class SetLogRepository(context: Context) {
     suspend fun save(
         photoUri: Uri,
         pokemonId: Int,
+        koreanName: String,
         latitude: Double,
         longitude: Double,
         caption: String
@@ -38,6 +39,7 @@ class SetLogRepository(context: Context) {
         val log = SetLog(
             photoUri = Uri.fromFile(file).toString(),
             pokemonId = pokemonId,
+            koreanName = koreanName,
             savedAt = System.currentTimeMillis(),
             latitude = latitude,
             longitude = longitude,

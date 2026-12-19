@@ -196,7 +196,7 @@ private fun LogCard(
                     )
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(pokemon?.name ?: "No. ${log.pokemonId}")
+                    Text(log.koreanName ?: pokemon?.name ?: "No. ${log.pokemonId}")
                     Text(
                         text = DateFormat.format("a h:mm", log.savedAt).toString(),
                         style = MaterialTheme.typography.bodySmall

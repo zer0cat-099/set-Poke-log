@@ -9,6 +9,7 @@ data class SetLog(
     @PrimaryKey(autoGenerate = true) val id: Long = 0,
     val photoUri: String,
     val pokemonId: Int,
+    val koreanName: String?,
     val savedAt: Long,
     val latitude: Double,
     val longitude: Double,

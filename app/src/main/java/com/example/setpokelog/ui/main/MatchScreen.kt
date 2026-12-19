@@ -35,6 +35,7 @@ fun MatchScreen(
     val saving = photoViewModel.saving || saved == true
     val location = locationViewModel.location
     val pokemon = pokemonViewModel.pokemon
+    val koreanName = pokemonViewModel.koreanName
     val permissions = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { result -> locationViewModel.checkLocation(result.values.any { it }) }
@@ -71,7 +72,7 @@ fun MatchScreen(
                 var artwork by remember(pokemon) { mutableStateOf(pokemon.sprites.other?.artwork?.url) }
                 AsyncImage(
                     model = artwork ?: pokemon.sprites.imageUrl,
-                    contentDescription = pokemonViewModel.koreanName ?: pokemon.name,
+                    contentDescription = koreanName ?: "포켓몬",
                     modifier = Modifier.fillMaxSize(),
                     onError = {
                         if (artwork != null) artwork = null
@@ -88,8 +89,15 @@ fun MatchScreen(
             }
         }
         if (pokemon != null) {
-            Text(pokemonViewModel.koreanName ?: pokemon.name,
-                style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            if (koreanName != null) {
+                Text(koreanName, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+            } else if (pokemonViewModel.finding) {
+                Text("한글 이름을 불러오는 중…")
+            } else {
+                TextButton(onClick = pokemonViewModel::retryKoreanName) {
+                    Text("한글 이름 다시 불러오기")
+                }
+            }
             OutlinedButton(
                 onClick = {
                     photoViewModel.resetSave()
@@ -130,11 +138,11 @@ fun MatchScreen(
             }
             Button(
                 onClick = {
-                    if (location != null) {
-                        photoViewModel.saveLog(pokemon.id, location.latitude, location.longitude)
+                    if (location != null && koreanName != null) {
+                        photoViewModel.saveLog(pokemon.id, koreanName, location.latitude, location.longitude)
                     }
                 },
-                enabled = location != null && !saving,
+                enabled = location != null && koreanName != null && !saving,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = green),
                 shape = RoundedCornerShape(10.dp)

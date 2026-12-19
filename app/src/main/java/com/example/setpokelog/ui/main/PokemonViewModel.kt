@@ -46,13 +46,24 @@ class PokemonViewModel(
                 ApiResult.EmptyBody, is ApiResult.UnexpectedError ->
                     matchError = "포켓몬 정보를 불러오지 못했어요."
             }
+            pokemon?.let { loadKoreanName(it) }
             finding = false
-            pokemon?.let { resultPokemon ->
-                val name = pokemonRepository.getKoreanName(resultPokemon.id)
-                ensureActive()
-                if (pokemon === resultPokemon) koreanName = name
-            }
         }
+    }
+
+    fun retryKoreanName() {
+        val current = pokemon ?: return
+        if (finding || koreanName != null) return
+        finding = true
+        matchJob = viewModelScope.launch {
+            loadKoreanName(current)
+            finding = false
+        }
+    }
+
+    private suspend fun loadKoreanName(current: Root) {
+        val name = pokemonRepository.getKoreanName(current.id)
+        if (pokemon === current) koreanName = name
     }
 
     fun onPokemonImageError(result: Root) {
