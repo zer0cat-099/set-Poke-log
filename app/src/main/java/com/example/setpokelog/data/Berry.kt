@@ -1,5 +1,10 @@
 package com.example.setpokelog.data
 
+import com.google.gson.annotations.SerializedName
+
+data class BerryItem(val sprites: ItemSprites?)
+data class ItemSprites(@SerializedName("default") val imageUrl: String?)
+
 data class BerryCandidate(
     val id: Int,
     val sprite: String,
