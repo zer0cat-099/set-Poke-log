@@ -25,7 +25,7 @@ import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.example.setpokelog.data.LocationDataSource
 import com.example.setpokelog.data.LocationRepository
-import com.example.setpokelog.data.LogRepository
+import com.example.setpokelog.data.SetLogRepository
 import com.example.setpokelog.data.PhotoDataSource
 import com.example.setpokelog.data.PhotoRepository
 import com.example.setpokelog.data.PokemonDataSource
@@ -37,7 +37,7 @@ fun PhotoScreen() {
     val photoViewModel = viewModel {
         PhotoViewModel(
             PhotoRepository(PhotoDataSource(context.applicationContext)),
-            LogRepository(context.applicationContext)
+            SetLogRepository(context.applicationContext)
         )
     }
     val locationViewModel = viewModel {

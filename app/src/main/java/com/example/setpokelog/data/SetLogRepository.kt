@@ -8,7 +8,7 @@ import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 
-class LogRepository(context: Context) {
+class SetLogRepository(context: Context) {
     private val photoDataSource = PhotoDataSource(context.applicationContext)
     private val roomDataSource = RoomDataSource(context.applicationContext)
 
@@ -28,7 +28,6 @@ class LogRepository(context: Context) {
                 latitude = latitude,
                 longitude = longitude
             )
-            // INSERT 직후 취소되어 이미 저장한 사진을 삭제하지 않도록 한다.
             withContext(NonCancellable) { roomDataSource.insert(log) }
         } catch (e: Exception) {
             file.delete()

@@ -6,14 +6,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.example.setpokelog.data.LogRepository
+import com.example.setpokelog.data.SetLogRepository
 import com.example.setpokelog.data.PhotoRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class PhotoViewModel(
     private val photoRepository: PhotoRepository,
-    private val logRepository: LogRepository
+    private val logRepository: SetLogRepository
 ) : ViewModel() {
     private var _saving by mutableStateOf(false)
     val saving: Boolean
