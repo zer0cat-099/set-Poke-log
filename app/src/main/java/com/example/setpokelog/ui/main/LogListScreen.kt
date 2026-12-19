@@ -87,7 +87,7 @@ fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit, onCloseMap: () -> Uni
         }
         if (logs.isNotEmpty()) BerryScreen(logs, berryViewModel)
         // Lazy 껄룸 오랜만
-        LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(logs, key = { it.id }) { log ->
                 LaunchedEffect(log.pokemonId) {
                     logViewModel.loadPokemon(log.pokemonId)
@@ -181,7 +181,6 @@ private fun LogCard(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.primary
             )
-        }
         }
         Card {
             AsyncImage(
