@@ -29,7 +29,8 @@ import com.example.setpokelog.data.database.SetLog
 fun BerryScreen(logs: List<SetLog>) {
     val context = LocalContext.current
     val berryViewModel = viewModel {
-        BerryViewModel(BerryRepository(BerryDataSource(context.getString(R.string.api_url))))
+        val source = BerryDataSource(context.filesDir, context.getString(R.string.api_url))
+        BerryViewModel(BerryRepository(source))
     }
     val dates = remember(logs) {
         logs.map { DateFormat.format("yyyy.MM.dd", it.savedAt).toString() }.distinct()
@@ -48,26 +49,24 @@ fun BerryScreen(logs: List<SetLog>) {
         onDismissRequest = berryViewModel::dismiss,
         title = { Text("$date 나무열매") },
         text = {
-            when {
-                berryViewModel.failed -> Column {
-                    Text("나무열매 정보를 불러오지 못했어요.")
-                    TextButton(onClick = { berryViewModel.showCandidates(date) }) {
-                        Text("다시 시도")
+            LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                items(berryViewModel.candidates, key = { it.id }) { berry ->
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        AsyncImage(
+                            model = berryViewModel.imageFor(berry.id),
+                            contentDescription = null,
+                            modifier = Modifier.size(56.dp)
+                        )
+                        Column {
+                            Text("No. ${berry.id} ${berry.name}", style = MaterialTheme.typography.titleMedium)
+                            Text(berry.description)
+                        }
                     }
                 }
-                berryViewModel.candidates.isEmpty() -> Text("나무열매를 불러오는 중이에요.")
-                else -> LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                    items(berryViewModel.candidates, key = { it.id }) { berry ->
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            AsyncImage(
-                                model = berry.imageUrl,
-                                contentDescription = null,
-                                modifier = Modifier.size(56.dp)
-                            )
-                            Column {
-                                Text("No. ${berry.id} ${berry.name}", style = MaterialTheme.typography.titleMedium)
-                                Text(berry.description)
-                            }
+                if (berryViewModel.failed) {
+                    item {
+                        TextButton(onClick = { berryViewModel.showCandidates(date) }) {
+                            Text("이미지 다시 받기")
                         }
                     }
                 }
