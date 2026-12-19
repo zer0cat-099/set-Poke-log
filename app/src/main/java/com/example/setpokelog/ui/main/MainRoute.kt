@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.MenuBook
 import androidx.compose.material.icons.outlined.CameraAlt
+import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material3.Icon
 import androidx.compose.material3.NavigationBar
 import androidx.compose.material3.NavigationBarItem
@@ -62,8 +63,9 @@ fun MainRoute() {
         )
     }
 
-    fun openLogList() {
-        showMap = false
+    fun openLogList(map: Boolean = false) {
+        showMap = map
+        if (navController.currentDestination?.route == LOG_LIST) return
         navController.navigate(LOG_LIST) {
             if (navController.currentDestination?.route == MATCH) popUpTo(PHOTO)
             launchSingleTop = true
@@ -99,9 +101,15 @@ fun MainRoute() {
                     colors = colors
                 )
                 NavigationBarItem(
-                    selected = currentRoute == LOG_LIST,
-                    onClick = ::openLogList,
+                    selected = currentRoute == LOG_LIST && !showMap,
+                    onClick = { openLogList() },
                     icon = { Icon(Icons.AutoMirrored.Outlined.MenuBook, contentDescription = "모아보기") },
+                    colors = colors
+                )
+                NavigationBarItem(
+                    selected = currentRoute == LOG_LIST && showMap,
+                    onClick = { openLogList(map = true) },
+                    icon = { Icon(Icons.Outlined.Map, contentDescription = "지도 보기") },
                     colors = colors
                 )
             }
@@ -139,7 +147,7 @@ fun MainRoute() {
             }
             composable(LOG_LIST) {
                 BackHandler(enabled = showMap) { showMap = false }
-                LogListScreen(showMap, onOpenMap = { showMap = true }, onCloseMap = { showMap = false })
+                LogListScreen(showMap, onCloseMap = { showMap = false })
             }
         }
     }

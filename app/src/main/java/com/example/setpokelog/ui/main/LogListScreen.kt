@@ -51,7 +51,7 @@ import java.util.Locale
 import android.util.Log
 
 @Composable
-fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit, onCloseMap: () -> Unit) {
+fun LogListScreen(showMap: Boolean, onCloseMap: () -> Unit) {
     val context = LocalContext.current
     val logRepository = remember { SetLogRepository(context.applicationContext) }
     val logViewModel = viewModel {
@@ -75,10 +75,7 @@ fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit, onCloseMap: () -> Uni
             }
             return@Column
         }
-        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Text("나의 셋로그", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
-            MapButton(onOpenMap)
-        }
+        Text("나의 셋로그", style = MaterialTheme.typography.titleLarge)
         if (logs.isEmpty()) {
             Text("아직 저장한 셋로그가 없어요.")
         }
