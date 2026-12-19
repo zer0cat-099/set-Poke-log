@@ -3,6 +3,7 @@ package com.example.setpokelog.data
 import android.content.Context
 import android.database.sqlite.SQLiteException
 import android.net.Uri
+import com.example.setpokelog.data.database.DailyBerry
 import com.example.setpokelog.data.database.SetLog
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -12,6 +13,11 @@ class SetLogRepository(context: Context) {
     private val roomDataSource = RoomDataSource(context.applicationContext)
 
     fun getAllLogs() = roomDataSource.getAllLogs()
+
+    fun getDailyBerries() = roomDataSource.getDailyBerries()
+
+    suspend fun saveDailyBerry(date: String, berryId: Int) =
+        roomDataSource.saveDailyBerry(DailyBerry(date, berryId))
 
     suspend fun delete(log: SetLog) = withContext(Dispatchers.IO) {
         check(roomDataSource.delete(log) == 1)

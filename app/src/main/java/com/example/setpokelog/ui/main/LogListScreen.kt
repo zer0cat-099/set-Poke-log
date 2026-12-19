@@ -19,6 +19,7 @@ import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.ProvideTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -37,6 +38,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.compose.AsyncImage
 import com.example.setpokelog.R
+import com.example.setpokelog.data.BerryDataSource
+import com.example.setpokelog.data.BerryRepository
 import com.example.setpokelog.data.PokemonDataSource
 import com.example.setpokelog.data.PokemonRepository
 import com.example.setpokelog.data.Root
@@ -46,9 +49,10 @@ import com.example.setpokelog.data.database.SetLog
 @Composable
 fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit) {
     val context = LocalContext.current
+    val logRepository = remember { SetLogRepository(context.applicationContext) }
     val logViewModel = viewModel {
         LogViewModel(
-            SetLogRepository(context.applicationContext),
+            logRepository,
             PokemonRepository(PokemonDataSource(context.getString(R.string.api_url)))
         )
     }
@@ -65,7 +69,11 @@ fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit) {
         if (logs.isEmpty()) {
             Text("아직 저장한 셋로그가 없어요.")
         }
-        if (logs.isNotEmpty()) BerryScreen(logs)
+        val berryViewModel = viewModel {
+            val source = BerryDataSource(context.filesDir, context.getString(R.string.api_url))
+            BerryViewModel(BerryRepository(source), logRepository)
+        }
+        if (logs.isNotEmpty()) BerryScreen(logs, berryViewModel)
         // Lazy 껄룸 오랜만
         LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(logs, key = { it.id }) { log ->
@@ -75,6 +83,7 @@ fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit) {
                 LogCard(
                     log = log,
                     pokemon = logViewModel.pokemonById[log.pokemonId],
+                    berryViewModel = berryViewModel,
                     onEdit = { logViewModel.editCaption(log) },
                     onDelete = { logViewModel.selectForDelete(log) }
                 )
@@ -140,13 +149,18 @@ fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit) {
 }
 
 @Composable
-private fun LogCard(log: SetLog, pokemon: Root?, onEdit: () -> Unit, onDelete: () -> Unit) {
+private fun LogCard(
+    log: SetLog,
+    pokemon: Root?,
+    berryViewModel: BerryViewModel,
+    onEdit: () -> Unit,
+    onDelete: () -> Unit
+) {
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(
-            text = DateFormat.format("yyyy.MM.dd", log.savedAt).toString(),
-            style = MaterialTheme.typography.titleMedium
-        )
+        ProvideTextStyle(MaterialTheme.typography.titleMedium) {
+            BerryDate(log.dateKey(), berryViewModel)
+        }
         Card {
             AsyncImage(
                 model = log.photoUri,
