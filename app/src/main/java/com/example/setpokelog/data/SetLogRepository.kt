@@ -1,6 +1,7 @@
 package com.example.setpokelog.data
 
 import android.content.Context
+import android.database.sqlite.SQLiteException
 import android.net.Uri
 import com.example.setpokelog.data.database.SetLog
 import kotlinx.coroutines.Dispatchers
@@ -24,6 +25,11 @@ class SetLogRepository(context: Context) {
             latitude = latitude,
             longitude = longitude
         )
-        roomDataSource.insert(log)
+        try {
+            roomDataSource.insert(log)
+        } catch (e: SQLiteException) {
+            file.delete()
+            throw e
+        }
     }
 }
