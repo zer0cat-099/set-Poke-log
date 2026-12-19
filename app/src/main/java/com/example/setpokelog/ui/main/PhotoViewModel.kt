@@ -57,7 +57,13 @@ class PhotoViewModel(
 
     fun resetSave() {
         if (saving) return
-        if (saveSucceeded == true) caption = ""
+        _saveSucceeded = null
+    }
+
+    fun clearSavedForm() {
+        photoUri = null
+        tempUri = null
+        caption = ""
         _saveSucceeded = null
     }
 
