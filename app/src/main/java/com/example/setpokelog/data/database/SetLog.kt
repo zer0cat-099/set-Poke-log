@@ -12,5 +12,5 @@ data class SetLog(
     val savedAt: Long,
     val latitude: Double,
     val longitude: Double,
-    @ColumnInfo(defaultValue = "''") val review: String = ""
+    @ColumnInfo(defaultValue = "''") val caption: String = ""
 )

@@ -65,7 +65,7 @@ fun LogListScreen() {
                     logViewModel.loadPokemon(log.pokemonId)
                 }
                 LogCard(log, logViewModel.pokemonById[log.pokemonId]) {
-                    logViewModel.editReview(log)
+                    logViewModel.editCaption(log)
                 }
             }
         }
@@ -77,7 +77,7 @@ fun LogListScreen() {
             text = {
                 OutlinedTextField(
                     value = logViewModel.draft,
-                    onValueChange = logViewModel::changeReview,
+                    onValueChange = logViewModel::changeCaption,
                     label = { Text("한 줄 평") },
                     singleLine = true,
                     enabled = !logViewModel.saving,
@@ -88,7 +88,7 @@ fun LogListScreen() {
                 )
             },
             confirmButton = {
-                TextButton(enabled = !logViewModel.saving, onClick = logViewModel::saveReview) {
+                TextButton(enabled = !logViewModel.saving, onClick = logViewModel::saveCaption) {
                     Text(if (logViewModel.saving) "저장 중…" else "저장")
                 }
             },
@@ -134,7 +134,7 @@ private fun LogCard(log: SetLog, pokemon: Root?, onEdit: () -> Unit) {
                         text = DateFormat.format("a h:mm", log.savedAt).toString(),
                         style = MaterialTheme.typography.bodySmall
                     )
-                    if (log.review.isNotBlank()) Text(log.review)
+                    if (log.caption.isNotBlank()) Text(log.caption)
                 }
                 Box {
                     IconButton(onClick = { expanded = true }) {

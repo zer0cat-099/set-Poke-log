@@ -36,13 +36,13 @@ class LogViewModel(
     var saveFailed by mutableStateOf(false)
         private set
 
-    fun editReview(log: SetLog) {
+    fun editCaption(log: SetLog) {
         editingId = log.id
-        draft = log.review
+        draft = log.caption
         saveFailed = false
     }
 
-    fun changeReview(value: String) {
+    fun changeCaption(value: String) {
         if (!saving) draft = value.replace(Regex("[\r\n]+"), " ")
     }
 
@@ -50,14 +50,14 @@ class LogViewModel(
         if (!saving) editingId = null
     }
 
-    fun saveReview() {
+    fun saveCaption() {
         val id = editingId ?: return
         if (saving) return
         saving = true
         saveFailed = false
         viewModelScope.launch {
             try {
-                if (logRepository.updateReview(id, draft)) editingId = null
+                if (logRepository.updateCaption(id, draft)) editingId = null
                 else saveFailed = true
             } catch (e: CancellationException) {
                 throw e

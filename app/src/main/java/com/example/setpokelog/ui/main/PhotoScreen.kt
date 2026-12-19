@@ -150,8 +150,8 @@ fun PhotoScreen() {
         val location = locationViewModel.location
         if (pokemon != null) {
             OutlinedTextField(
-                value = photoViewModel.review,
-                onValueChange = photoViewModel::changeReview,
+                value = photoViewModel.caption,
+                onValueChange = photoViewModel::changeCaption,
                 label = { Text("한 줄 평 (선택)") },
                 singleLine = true,
                 enabled = !saving && saveSucceeded != true,
