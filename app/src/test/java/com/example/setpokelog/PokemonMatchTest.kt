@@ -2,7 +2,6 @@ package com.example.setpokelog
 
 import com.example.setpokelog.data.Root
 import com.example.setpokelog.data.Species
-import com.example.setpokelog.data.description
 import com.example.setpokelog.data.matchCandidates
 import com.google.gson.Gson
 import org.junit.Assert.assertEquals
@@ -22,24 +21,20 @@ class PokemonMatchTest {
     }
 
     @Test
-    fun displaysArtworkAndTypesInApiOrder() {
+    fun readsArtworkAndSprite() {
         val pokemon = gson.fromJson("""
             {"id":1,"name":"bulbasaur",
-             "sprites":{"front_default":"sprite","other":{"official-artwork":{"front_default":"art"}}},
-             "types":[{"type":{"name":"grass"}},{"type":{"name":"poison"}}]}
+             "sprites":{"front_default":"sprite","other":{"official-artwork":{"front_default":"art"}}}}
         """, Root::class.java)
-        assertEquals("No. 001 · 풀 / 독", pokemon.description())
         assertEquals("art", pokemon.sprites.other?.artwork?.url)
         assertEquals("sprite", pokemon.sprites.imageUrl)
     }
 
     @Test
-    fun keepsFourDigitNumberAndSingleType() {
+    fun allowsMissingArtwork() {
         val pokemon = gson.fromJson("""
-            {"id":1024,"name":"terapagos","sprites":{"front_default":"sprite"},
-             "types":[{"type":{"name":"normal"}}]}
+            {"id":1024,"name":"terapagos","sprites":{"front_default":"sprite"}}
         """, Root::class.java)
-        assertEquals("No. 1024 · 노말", pokemon.description())
         assertNull(pokemon.sprites.other)
     }
 

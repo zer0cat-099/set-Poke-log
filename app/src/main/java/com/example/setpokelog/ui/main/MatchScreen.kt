@@ -23,7 +23,6 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.compose.LifecycleStartEffect
 import coil3.compose.AsyncImage
-import com.example.setpokelog.data.description
 
 @Composable
 fun MatchScreen(
@@ -91,7 +90,6 @@ fun MatchScreen(
         if (pokemon != null) {
             Text(pokemonViewModel.koreanName ?: pokemon.name,
                 style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Text(pokemon.description(), style = MaterialTheme.typography.bodyMedium)
             OutlinedButton(
                 onClick = {
                     photoViewModel.resetSave()
