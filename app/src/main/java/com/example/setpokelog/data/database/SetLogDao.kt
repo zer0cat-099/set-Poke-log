@@ -10,6 +10,9 @@ interface SetLogDao {
     @Insert
     suspend fun insert(log: SetLog): Long
 
+    @Query("UPDATE set_logs SET review = :review WHERE id = :id")
+    suspend fun updateReview(id: Long, review: String): Int
+
     @Query("SELECT * FROM set_logs ORDER BY savedAt DESC, id DESC")
     fun getAllLogs(): Flow<List<SetLog>>
 }

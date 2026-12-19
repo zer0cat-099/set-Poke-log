@@ -1,7 +1,9 @@
 package com.example.setpokelog.ui.main
 
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.example.setpokelog.data.PokemonRepository
@@ -9,10 +11,11 @@ import com.example.setpokelog.data.Root
 import com.example.setpokelog.data.SetLogRepository
 import com.example.setpokelog.data.database.SetLog
 import com.example.setpokelog.network.ApiResult
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 
 class LogViewModel(
-    logRepository: SetLogRepository,
+    private val logRepository: SetLogRepository,
     private val pokemonRepository: PokemonRepository
 ) : ViewModel() {
     private val _logs = mutableStateOf<List<SetLog>>(emptyList())
@@ -23,6 +26,48 @@ class LogViewModel(
     val pokemonById: Map<Int, Root>
         get() = _pokemonById
     private val loadingIds = mutableSetOf<Int>()
+
+    var editingId by mutableStateOf<Long?>(null)
+        private set
+    var draft by mutableStateOf("")
+        private set
+    var saving by mutableStateOf(false)
+        private set
+    var saveFailed by mutableStateOf(false)
+        private set
+
+    fun editReview(log: SetLog) {
+        editingId = log.id
+        draft = log.review
+        saveFailed = false
+    }
+
+    fun changeReview(value: String) {
+        if (!saving) draft = value.replace(Regex("[\r\n]+"), " ")
+    }
+
+    fun cancelEdit() {
+        if (!saving) editingId = null
+    }
+
+    fun saveReview() {
+        val id = editingId ?: return
+        if (saving) return
+        saving = true
+        saveFailed = false
+        viewModelScope.launch {
+            try {
+                if (logRepository.updateReview(id, draft)) editingId = null
+                else saveFailed = true
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                saveFailed = true
+            } finally {
+                saving = false
+            }
+        }
+    }
 
     init {
         viewModelScope.launch {

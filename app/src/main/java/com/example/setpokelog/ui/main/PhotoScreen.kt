@@ -15,6 +15,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -148,6 +149,14 @@ fun PhotoScreen() {
         val pokemon = pokemonViewModel.pokemon
         val location = locationViewModel.location
         if (pokemon != null) {
+            OutlinedTextField(
+                value = photoViewModel.review,
+                onValueChange = photoViewModel::changeReview,
+                label = { Text("한 줄 평 (선택)") },
+                singleLine = true,
+                enabled = !saving && saveSucceeded != true,
+                modifier = Modifier.fillMaxWidth()
+            )
             if (location == null) Text("저장하려면 현재 위치를 확인해 주세요.")
             Button(
                 onClick = {

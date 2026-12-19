@@ -1,5 +1,6 @@
 package com.example.setpokelog.data.database
 
+import androidx.room.ColumnInfo
 import androidx.room.Entity
 import androidx.room.PrimaryKey
 
@@ -10,5 +11,6 @@ data class SetLog(
     val pokemonId: Int,
     val savedAt: Long,
     val latitude: Double,
-    val longitude: Double
+    val longitude: Double,
+    @ColumnInfo(defaultValue = "''") val review: String = ""
 )
