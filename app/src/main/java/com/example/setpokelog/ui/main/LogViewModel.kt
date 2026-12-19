@@ -36,6 +36,38 @@ class LogViewModel(
     var saveFailed by mutableStateOf(false)
         private set
 
+    var deleteTarget by mutableStateOf<SetLog?>(null)
+        private set
+    var deleting by mutableStateOf(false)
+        private set
+    var deleteFailed by mutableStateOf(false)
+        private set
+
+    fun selectForDelete(log: SetLog?) {
+        if (deleting) return
+        deleteTarget = log
+        deleteFailed = false
+    }
+
+    fun confirmDelete() {
+        val log = deleteTarget ?: return
+        if (deleting) return
+        deleting = true
+        deleteFailed = false
+        viewModelScope.launch {
+            try {
+                logRepository.delete(log)
+                deleteTarget = null
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                deleteFailed = true
+            } finally {
+                deleting = false
+            }
+        }
+    }
+
     fun editCaption(log: SetLog) {
         editingId = log.id
         draft = log.caption

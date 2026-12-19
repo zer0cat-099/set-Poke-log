@@ -64,11 +64,41 @@ fun LogListScreen() {
                 LaunchedEffect(log.pokemonId) {
                     logViewModel.loadPokemon(log.pokemonId)
                 }
-                LogCard(log, logViewModel.pokemonById[log.pokemonId]) {
-                    logViewModel.editCaption(log)
-                }
+                LogCard(
+                    log = log,
+                    pokemon = logViewModel.pokemonById[log.pokemonId],
+                    onEdit = { logViewModel.editCaption(log) },
+                    onDelete = { logViewModel.selectForDelete(log) }
+                )
             }
         }
+    }
+    logViewModel.deleteTarget?.let { log ->
+        AlertDialog(
+            onDismissRequest = { logViewModel.selectForDelete(null) },
+            title = { Text("이 셋로그를 삭제할까요?") },
+            text = {
+                Column {
+                    AsyncImage(
+                        model = log.photoUri,
+                        contentDescription = "삭제할 셋로그 사진",
+                        modifier = Modifier.fillMaxWidth().height(160.dp)
+                    )
+                    Text(DateFormat.format("yyyy.MM.dd a h:mm", log.savedAt).toString())
+                    if (logViewModel.deleteFailed) Text("셋로그를 삭제하지 못했어요.")
+                }
+            },
+            confirmButton = {
+                TextButton(enabled = !logViewModel.deleting, onClick = logViewModel::confirmDelete) {
+                    Text("삭제")
+                }
+            },
+            dismissButton = {
+                TextButton(enabled = !logViewModel.deleting, onClick = { logViewModel.selectForDelete(null) }) {
+                    Text("취소")
+                }
+            }
+        )
     }
     if (logViewModel.editingId != null) {
         AlertDialog(
@@ -102,7 +132,7 @@ fun LogListScreen() {
 }
 
 @Composable
-private fun LogCard(log: SetLog, pokemon: Root?, onEdit: () -> Unit) {
+private fun LogCard(log: SetLog, pokemon: Root?, onEdit: () -> Unit, onDelete: () -> Unit) {
     var expanded by remember { mutableStateOf(false) }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -146,6 +176,13 @@ private fun LogCard(log: SetLog, pokemon: Root?, onEdit: () -> Unit) {
                             onClick = {
                                 expanded = false
                                 onEdit()
+                            }
+                        )
+                        DropdownMenuItem(
+                            text = { Text("삭제") },
+                            onClick = {
+                                expanded = false
+                                onDelete()
                             }
                         )
                     }

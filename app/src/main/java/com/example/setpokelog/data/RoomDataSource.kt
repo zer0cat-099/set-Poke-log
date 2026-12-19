@@ -11,5 +11,7 @@ class RoomDataSource(context: Context) {
 
     suspend fun insert(log: SetLog): Long = dao.insert(log)
 
+    suspend fun delete(log: SetLog): Int = dao.delete(log)
+
     suspend fun updateCaption(id: Long, caption: String): Int = dao.updateCaption(id, caption)
 }
