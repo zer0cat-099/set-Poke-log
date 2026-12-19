@@ -47,7 +47,6 @@ fun BerryScreen(logs: List<SetLog>, berryViewModel: BerryViewModel) {
         logs.map { it.dateKey() }.distinct()
     }
     Column {
-        Text("날짜별 나무열매", style = MaterialTheme.typography.titleMedium)
         LazyRow {
             items(dates) { date ->
                 TextButton(onClick = { berryViewModel.showCandidates(date) }) {

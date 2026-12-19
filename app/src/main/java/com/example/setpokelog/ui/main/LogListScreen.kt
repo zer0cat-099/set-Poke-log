@@ -48,6 +48,7 @@ import com.example.setpokelog.data.Root
 import com.example.setpokelog.data.SetLogRepository
 import com.example.setpokelog.data.database.SetLog
 import java.util.Locale
+import android.util.Log
 
 @Composable
 fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit, onCloseMap: () -> Unit) {
@@ -176,11 +177,7 @@ private fun LogCard(
             BerryDate(log.dateKey(), berryViewModel)
         }
         if (showLocation) {
-            Text(
-                text = String.format(Locale.KOREA, "위도 %.6f · 경도 %.6f", log.latitude, log.longitude),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.primary
-            )
+            Log.i("셋로그 위치", String.format(Locale.KOREA, "위도 %.6f · 경도 %.6f", log.latitude, log.longitude))
         }
         Card {
             AsyncImage(

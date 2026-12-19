@@ -40,11 +40,8 @@ fun PhotoScreen(photoViewModel: PhotoViewModel, onPhotoReady: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text("set[Poké]log", Modifier.weight(1f), fontWeight = FontWeight.Bold,
                 style = MaterialTheme.typography.titleLarge)
-            Icon(Icons.Outlined.CameraAlt, contentDescription = null)
         }
         Spacer(Modifier.height(32.dp))
-        Text("오늘을 기록해요.", style = MaterialTheme.typography.headlineSmall)
-        Spacer(Modifier.height(8.dp))
         Text("어떤 포켓몬을 만나게 될까요?")
         Spacer(Modifier.height(16.dp))
         PhotoAction("사진 촬영하기", Icons.Outlined.CameraAlt, Color(0xFFE5EDDE), Color(0xFF53734F)) {
