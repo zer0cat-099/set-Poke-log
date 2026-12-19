@@ -44,6 +44,7 @@ fun LogListScreen() {
         if (logs.isEmpty()) {
             Text("아직 저장한 셋로그가 없어요.")
         }
+        // Lazy 껄룸 오랜만
         LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
             items(logs, key = { it.id }) { log ->
                 LaunchedEffect(log.pokemonId) {
