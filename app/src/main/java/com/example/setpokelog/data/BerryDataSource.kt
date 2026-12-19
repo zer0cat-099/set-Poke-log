@@ -5,7 +5,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import retrofit2.Retrofit
 import java.io.File
-import java.io.IOException
 
 class BerryDataSource(private val filesDir: File, private val service: PokeApiService) {
     constructor(filesDir: File, baseUrl: String) : this(
@@ -16,18 +15,16 @@ class BerryDataSource(private val filesDir: File, private val service: PokeApiSe
         val image = File(filesDir, "${berry.sprite}-berry.png")
         if (image.length() > 0) return@withContext image
 
-        val bytes = service.getBerryImage(berry.sprite).use { it.bytes() }
-        val signature = byteArrayOf(-119, 80, 78, 71, 13, 10, 26, 10)
-        if (!bytes.copyOf(signature.size).contentEquals(signature)) {
-            throw IOException("Invalid berry PNG")
-        }
-        val temp = File.createTempFile(berry.sprite, ".tmp", filesDir)
         try {
-            temp.writeBytes(bytes)
-            if (!temp.renameTo(image)) throw IOException("Cannot save ${image.name}")
+            service.getBerryImage(berry.sprite).byteStream().use { input ->
+                image.outputStream().use { output ->
+                    input.copyTo(output)
+                }
+            }
             image
-        } finally {
-            temp.delete()
+        } catch (e: Throwable) {
+            image.delete()
+            throw e
         }
     }
 }
