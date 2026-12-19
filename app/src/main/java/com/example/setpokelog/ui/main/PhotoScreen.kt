@@ -117,6 +117,19 @@ fun PhotoScreen() {
             Text("사진 촬영하기")
         }
         Button(onClick = {
+            try {
+                takePictureLauncher.launch(photoViewModel.prepareTakePicture())
+            } catch (_: SecurityException) {
+                photoViewModel.onPictureResult(false)
+                Toast.makeText(context, "카메라 사용 권한을 확인해 주세요.", Toast.LENGTH_SHORT).show()
+            } catch (_: ActivityNotFoundException) {
+                photoViewModel.onPictureResult(false)
+                Toast.makeText(context, "촬영할 카메라 앱이 없어요.", Toast.LENGTH_SHORT).show()
+            }
+        }) {
+            Text("사진 촬영하기")
+        }
+        Button(onClick = {
             pickVisualMediaLauncher.launch(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
