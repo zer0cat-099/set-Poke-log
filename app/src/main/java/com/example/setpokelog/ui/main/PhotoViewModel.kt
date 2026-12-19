@@ -28,6 +28,13 @@ class PhotoViewModel(
 
     private var tempUri: Uri? = null
 
+    var caption by mutableStateOf("")
+        private set
+
+    fun changeCaption(value: String) {
+        if (!saving && saveSucceeded != true) caption = value.replace(Regex("[\r\n]+"), " ")
+    }
+
     // 새 버전이 깔끔하긴 한 듯
     fun prepareTakePicture(): Uri {
         return photoRepository.getTempPhotoUri().also {
@@ -44,11 +51,14 @@ class PhotoViewModel(
 
     fun setPickImage(uri: Uri) {
         photoUri = uri
+        caption = ""
         resetSave()
     }
 
     fun resetSave() {
-        if (!saving) _saveSucceeded = null
+        if (saving) return
+        if (saveSucceeded == true) caption = ""
+        _saveSucceeded = null
     }
 
     fun saveLog(pokemonId: Int, latitude: Double, longitude: Double) {
@@ -58,7 +68,7 @@ class PhotoViewModel(
         _saveSucceeded = null
         viewModelScope.launch {
             try {
-                logRepository.save(uri, pokemonId, latitude, longitude)
+                logRepository.save(uri, pokemonId, latitude, longitude, caption)
                 _saveSucceeded = true
             } catch (e: CancellationException) {
                 throw e

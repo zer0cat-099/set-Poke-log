@@ -13,11 +13,15 @@ class SetLogRepository(context: Context) {
 
     fun getAllLogs() = roomDataSource.getAllLogs()
 
+    suspend fun updateCaption(id: Long, caption: String): Boolean =
+        roomDataSource.updateCaption(id, caption.trim()) == 1
+
     suspend fun save(
         photoUri: Uri,
         pokemonId: Int,
         latitude: Double,
-        longitude: Double
+        longitude: Double,
+        caption: String
     ): Long = withContext(Dispatchers.IO) { // DB 추가작업이므로 Coroutine의 scope 변경  엥
         val file = photoDataSource.copyToInternalStorage(photoUri)
         val log = SetLog(
@@ -25,7 +29,8 @@ class SetLogRepository(context: Context) {
             pokemonId = pokemonId,
             savedAt = System.currentTimeMillis(),
             latitude = latitude,
-            longitude = longitude
+            longitude = longitude,
+            caption = caption.trim()
         )
         try {
             roomDataSource.insert(log)
