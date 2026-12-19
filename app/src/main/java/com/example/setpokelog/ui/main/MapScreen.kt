@@ -6,15 +6,26 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import coil3.SingletonImageLoader
+import coil3.request.ImageRequest
+import coil3.request.SuccessResult
+import coil3.request.allowHardware
+import coil3.toBitmap
 import com.example.setpokelog.data.database.SetLog
 import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.BitmapDescriptor
+import com.google.android.gms.maps.model.BitmapDescriptorFactory
 import com.google.android.gms.maps.model.CameraPosition
 import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
@@ -45,6 +56,9 @@ fun MapScreen(logs: List<SetLog>) {
         return
     }
 
+    val logViewModel = viewModel<LogViewModel>()
+    val logsByPokemon = remember(logs) { logs.groupBy { it.pokemonId } }
+    val iconSize = with(LocalDensity.current) { 56.dp.roundToPx() }
     val positions = remember(logs) {
         logs.associate { it.id to LatLng(it.latitude, it.longitude) }
     }
@@ -65,9 +79,31 @@ fun MapScreen(logs: List<SetLog>) {
             }
         }
     ) {
-        positions.forEach { (id, position) ->
-            key(id) {
-                Marker(state = rememberMarkerState(position = position))
+        logsByPokemon.forEach { (pokemonId, entries) ->
+            key(pokemonId) {
+                LaunchedEffect(pokemonId) { logViewModel.loadPokemon(pokemonId) }
+                val url = logViewModel.pokemonById[pokemonId]?.sprites?.imageUrl
+                val icon by produceState<BitmapDescriptor?>(null, url, iconSize) {
+                    if (url.isNullOrBlank()) return@produceState
+                    val request = ImageRequest.Builder(context)
+                        .data(url)
+                        .size(iconSize)
+                        .allowHardware(false)
+                        .build()
+                    val result = SingletonImageLoader.get(context).execute(request)
+                    if (result is SuccessResult) {
+                        val bitmap = result.image.toBitmap(iconSize, iconSize)
+                        value = BitmapDescriptorFactory.fromBitmap(bitmap)
+                    }
+                }
+                entries.forEach { log ->
+                    key(log.id) {
+                        Marker(
+                            state = rememberMarkerState(position = positions.getValue(log.id)),
+                            icon = icon
+                        )
+                    }
+                }
             }
         }
     }
