@@ -11,6 +11,8 @@ class SetLogRepository(context: Context) {
     private val photoDataSource = PhotoDataSource(context.applicationContext)
     private val roomDataSource = RoomDataSource(context.applicationContext)
 
+    fun getAllLogs() = roomDataSource.getAllLogs()
+
     suspend fun save(
         photoUri: Uri,
         pokemonId: Int,
