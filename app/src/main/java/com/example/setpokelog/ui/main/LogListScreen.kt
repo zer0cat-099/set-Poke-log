@@ -68,7 +68,7 @@ private fun LogCard(log: SetLog, pokemon: Root?) {
                 model = log.photoUri,
                 contentDescription = "저장한 사진",
                 contentScale = ContentScale.Crop,
-                modifier = Modifier.fillMaxWidth().height(180.dp)
+                modifier = Modifier.fillMaxWidth().height(270.dp)
             )
             Row(
                 modifier = Modifier.padding(8.dp),
