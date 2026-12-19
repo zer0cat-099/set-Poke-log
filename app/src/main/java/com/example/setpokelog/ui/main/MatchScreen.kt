@@ -1,9 +1,6 @@
 package com.example.setpokelog.ui.main
 
-import android.Manifest
 import androidx.activity.compose.BackHandler
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
@@ -36,10 +33,8 @@ fun MatchScreen(
     val location = locationViewModel.location
     val pokemon = pokemonViewModel.pokemon
     val koreanName = pokemonViewModel.koreanName
-    val permissions = rememberLauncherForActivityResult(
-        ActivityResultContracts.RequestMultiplePermissions()
-    ) { result -> locationViewModel.checkLocation(result.values.any { it }) }
     LifecycleStartEffect(locationViewModel) {
+        if (locationViewModel.location == null) locationViewModel.checkLocation()
         onStopOrDispose { locationViewModel.cancelLocationRequest() }
     }
     BackHandler { if (!saving) onBack() }
@@ -128,27 +123,22 @@ fun MatchScreen(
             )
             locationViewModel.locationMessage?.let { Text(it) }
             if (saved == false) Text("저장하지 못했어요. 사진과 저장 공간을 확인해 주세요.")
-            if (location == null) {
-                TextButton(onClick = {
-                    permissions.launch(arrayOf(
-                        Manifest.permission.ACCESS_FINE_LOCATION,
-                        Manifest.permission.ACCESS_COARSE_LOCATION
-                    ))
-                }) { Text("저장할 현재 위치 확인", color = green) }
-            }
             Button(
                 onClick = {
-                    if (location != null && koreanName != null) {
+                    if (location == null) {
+                        locationViewModel.checkLocation()
+                    } else if (koreanName != null) {
                         photoViewModel.saveLog(pokemon.id, koreanName, location.latitude, location.longitude)
                     }
                 },
-                enabled = location != null && koreanName != null && !saving,
+                enabled = !locationViewModel.checkingLocation && koreanName != null && !saving,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = green),
                 shape = RoundedCornerShape(10.dp)
             ) {
                 Text(when {
                     saving -> "저장 중…"
+                    location == null && !locationViewModel.checkingLocation -> "다시 시도"
                     saved == false -> "다시 저장하기"
                     else -> "셋로그 저장하기"
                 })
