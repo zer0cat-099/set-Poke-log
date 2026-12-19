@@ -13,6 +13,11 @@ class SetLogRepository(context: Context) {
 
     fun getAllLogs() = roomDataSource.getAllLogs()
 
+    suspend fun delete(log: SetLog) = withContext(Dispatchers.IO) {
+        check(roomDataSource.delete(log) == 1)
+        photoDataSource.deleteInternalPhoto(log.photoUri)
+    }
+
     suspend fun updateCaption(id: Long, caption: String): Boolean =
         roomDataSource.updateCaption(id, caption.trim()) == 1
 
