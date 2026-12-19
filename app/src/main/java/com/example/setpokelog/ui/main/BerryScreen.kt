@@ -15,12 +15,14 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
+import com.example.setpokelog.data.BerryCandidate
 import com.example.setpokelog.data.database.SetLog
+import java.io.File
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -28,11 +30,10 @@ import java.util.Locale
 internal fun SetLog.dateKey() = SimpleDateFormat("yyyy.MM.dd", Locale.ROOT).format(Date(savedAt))
 
 @Composable
-fun BerryDate(date: String, berryViewModel: BerryViewModel) {
+fun BerryDate(date: String, berry: BerryCandidate?, image: File?) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Text(date)
-        val berry = berryViewModel.berriesByDate[date] ?: return@Row
-        val image = berryViewModel.imageFor(berry.id)
+        if (berry == null) return@Row
         if (image == null) {
             Text(" · ${berry.name}")
         } else {
@@ -42,47 +43,64 @@ fun BerryDate(date: String, berryViewModel: BerryViewModel) {
 }
 
 @Composable
-fun BerryScreen(logs: List<SetLog>, berryViewModel: BerryViewModel) {
-    val dates = remember(logs) {
-        logs.map { it.dateKey() }.distinct()
-    }
-    Column {
-        LazyRow {
-            items(dates) { date ->
-                TextButton(onClick = { berryViewModel.showCandidates(date) }) {
-                    BerryDate(date, berryViewModel)
-                }
+fun BerryScreen(
+    dates: List<String>,
+    berriesByDate: Map<String, BerryCandidate>,
+    images: Map<Int, File?>,
+    onDateClick: (String) -> Unit
+) {
+    LazyRow {
+        items(dates) { date ->
+            val berry = berriesByDate[date]
+            TextButton(onClick = { onDateClick(date) }) {
+                BerryDate(date, berry, berry?.let { images[it.id] })
             }
         }
     }
+}
 
-    val date = berryViewModel.selectedDate ?: return
+@Composable
+internal fun BerryDialog(
+    date: String,
+    candidates: List<BerryCandidate>,
+    selectedBerry: BerryCandidate?,
+    images: Map<Int, File?>,
+    saving: Boolean,
+    saveFailed: Boolean,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit
+) {
+    if (images.containsValue(null)) {
+        LaunchedEffect(Unit) {
+            Log.e("berryImage", "베리 이미지를 불러오는 데 실패했습니다.")
+        }
+    }
     AlertDialog(
-        onDismissRequest = berryViewModel::dismiss,
+        onDismissRequest = onDismiss,
         title = {
             Column {
                 Text("$date 나무열매")
-                if (berryViewModel.saveFailed) {
+                if (saveFailed) {
                     Text("저장하지 못했어요. 다시 선택해 주세요.", style = MaterialTheme.typography.bodyMedium)
                 }
             }
         },
         text = {
             LazyColumn(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                items(berryViewModel.candidates, key = { it.id }) { berry ->
+                items(candidates, key = { it.id }) { berry ->
                     Row(
-                        modifier = Modifier.fillMaxWidth().clickable(enabled = !berryViewModel.saving) {
-                            berryViewModel.selectBerry(berry.id)
+                        modifier = Modifier.fillMaxWidth().clickable(enabled = !saving) {
+                            onSelect(berry.id)
                         },
                         verticalAlignment = Alignment.CenterVertically
                     ) {
                         AsyncImage(
-                            model = berryViewModel.imageFor(berry.id),
+                            model = images[berry.id],
                             contentDescription = null,
                             modifier = Modifier.size(56.dp)
                         )
                         Column {
-                            val selected = berryViewModel.berriesByDate[date] == berry
+                            val selected = selectedBerry == berry
                             Text(
                                 if (selected) "${berry.name} (선택됨)" else berry.name,
                                 style = MaterialTheme.typography.titleMedium
@@ -91,13 +109,10 @@ fun BerryScreen(logs: List<SetLog>, berryViewModel: BerryViewModel) {
                         }
                     }
                 }
-                if (berryViewModel.failed) {
-                    Log.e("berryImage", "베리 이미지를 불러오는 데 실패했습니다.")
-                }
             }
         },
         confirmButton = {
-            TextButton(onClick = berryViewModel::dismiss) { Text("닫기") }
+            TextButton(onClick = onDismiss) { Text("닫기") }
         }
     )
 }

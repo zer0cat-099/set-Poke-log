@@ -26,11 +26,9 @@ class BerryViewModel(
         private set
     var saveFailed by mutableStateOf(false)
         private set
-    private val images = mutableStateMapOf<Int, File?>()
+    private val _images = mutableStateMapOf<Int, File?>()
+    val images: Map<Int, File?> get() = _images
     private val loading = mutableSetOf<Int>()
-
-    fun imageFor(id: Int) = images[id]
-    val failed get() = images.containsValue(null)
 
     init {
         val byId = candidates.associateBy { it.id }
@@ -53,10 +51,10 @@ class BerryViewModel(
     private fun loadImages(berries: Collection<BerryCandidate>) {
         for (berry in berries) {
             if (images[berry.id] != null || !loading.add(berry.id)) continue
-            images.remove(berry.id)
+            _images.remove(berry.id)
             viewModelScope.launch {
                 try {
-                    images[berry.id] = repository.getImage(berry)
+                    _images[berry.id] = repository.getImage(berry)
                 } finally {
                     loading.remove(berry.id)
                 }

@@ -22,12 +22,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.lifecycle.viewmodel.compose.viewModel
 import coil3.SingletonImageLoader
 import coil3.request.ImageRequest
 import coil3.request.SuccessResult
 import coil3.request.allowHardware
 import coil3.toBitmap
+import com.example.setpokelog.data.Root
 import com.example.setpokelog.data.database.SetLog
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.model.BitmapDescriptor
@@ -41,7 +41,12 @@ import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
 
 @Composable
-fun MapScreen(logs: List<SetLog>, onMarkerClick: (Long) -> Unit) {
+fun MapScreen(
+    logs: List<SetLog>,
+    pokemonById: Map<Int, Root>,
+    onLoadPokemon: (Int) -> Unit,
+    onMarkerClick: (Long) -> Unit
+) {
     Text("추억 지도", style = MaterialTheme.typography.titleLarge)
     val context = LocalContext.current
     val apiKey = remember(context) {
@@ -57,7 +62,6 @@ fun MapScreen(logs: List<SetLog>, onMarkerClick: (Long) -> Unit) {
         return
     }
 
-    val logViewModel = viewModel<LogViewModel>()
     val logsByPokemon = remember(logs) { logs.groupBy { it.pokemonId } }
     val iconSize = with(LocalDensity.current) { 56.dp.roundToPx() }
     val positions = remember(logs) {
@@ -82,8 +86,8 @@ fun MapScreen(logs: List<SetLog>, onMarkerClick: (Long) -> Unit) {
     ) {
         logsByPokemon.forEach { (pokemonId, entries) ->
             key(pokemonId) {
-                LaunchedEffect(pokemonId) { logViewModel.loadPokemon(pokemonId) }
-                val url = logViewModel.pokemonById[pokemonId]?.sprites?.imageUrl
+                LaunchedEffect(pokemonId) { onLoadPokemon(pokemonId) }
+                val url = pokemonById[pokemonId]?.sprites?.imageUrl
                 val icon by produceState<BitmapDescriptor?>(null, url, iconSize) {
                     if (url.isNullOrBlank()) return@produceState
                     val request = ImageRequest.Builder(context)
