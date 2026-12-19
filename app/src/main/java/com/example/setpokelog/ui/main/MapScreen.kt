@@ -10,7 +10,6 @@ import android.graphics.RectF
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -40,11 +39,6 @@ import com.google.maps.android.compose.GoogleMap
 import com.google.maps.android.compose.Marker
 import com.google.maps.android.compose.rememberCameraPositionState
 import com.google.maps.android.compose.rememberMarkerState
-
-@Composable
-fun MapButton(onClick: () -> Unit) {
-    TextButton(onClick = onClick) { Text("지도 보기") }
-}
 
 @Composable
 fun MapScreen(logs: List<SetLog>, onMarkerClick: (Long) -> Unit) {
