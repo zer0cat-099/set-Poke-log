@@ -121,7 +121,7 @@ fun MainRoute() {
             modifier = Modifier.padding(innerPadding)
         ) {
             composable(PHOTO) {
-                PhotoScreen(photoViewModel) {
+                PhotoRoute(photoViewModel) {
                     locationViewModel.clearLocation()
                     pokemonViewModel.resetMatch()
                     pokemonViewModel.findPokemon()
@@ -136,7 +136,7 @@ fun MainRoute() {
                         }
                     }
                 } else {
-                    MatchScreen(photoViewModel, locationViewModel, pokemonViewModel) {
+                    MatchRoute(photoViewModel, locationViewModel, pokemonViewModel) {
                         if (navController.currentDestination?.route == MATCH) {
                             navController.popBackStack()
                             pokemonViewModel.resetMatch()
@@ -147,7 +147,7 @@ fun MainRoute() {
             }
             composable(LOG_LIST) {
                 BackHandler(enabled = showMap) { showMap = false }
-                LogListScreen(showMap, onCloseMap = { showMap = false })
+                LogListRoute(showMap, onCloseMap = { showMap = false })
             }
         }
     }
