@@ -30,7 +30,7 @@ import com.example.setpokelog.data.SetLogRepository
 import com.example.setpokelog.data.database.SetLog
 
 @Composable
-fun LogListScreen() {
+fun LogListScreen(showMap: Boolean, onOpenMap: () -> Unit) {
     val context = LocalContext.current
     val logViewModel = viewModel {
         LogViewModel(
@@ -40,7 +40,14 @@ fun LogListScreen() {
     }
     val logs = logViewModel.logs
     Column(Modifier.padding(20.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Text("나의 셋로그", style = MaterialTheme.typography.titleLarge)
+        if (showMap) {
+            MapScreen(logs)
+            return@Column
+        }
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+            Text("나의 셋로그", Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+            MapButton(onOpenMap)
+        }
         if (logs.isEmpty()) {
             Text("아직 저장한 셋로그가 없어요.")
         }

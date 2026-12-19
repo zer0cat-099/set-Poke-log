@@ -16,6 +16,8 @@ android {
         targetSdk = 37
         versionCode = 1
         versionName = "1.0"
+        manifestPlaceholders["MAPS_API_KEY"] = providers.gradleProperty("MAPS_API_KEY")
+            .orNull?.trim().orEmpty().ifEmpty { "MISSING" }
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

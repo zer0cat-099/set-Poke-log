@@ -1,0 +1,74 @@
+package com.example.setpokelog.ui.main
+
+import android.content.pm.PackageManager
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
+import com.example.setpokelog.data.database.SetLog
+import com.google.android.gms.maps.CameraUpdateFactory
+import com.google.android.gms.maps.model.CameraPosition
+import com.google.android.gms.maps.model.LatLng
+import com.google.android.gms.maps.model.LatLngBounds
+import com.google.maps.android.compose.GoogleMap
+import com.google.maps.android.compose.Marker
+import com.google.maps.android.compose.rememberCameraPositionState
+import com.google.maps.android.compose.rememberMarkerState
+
+@Composable
+fun MapButton(onClick: () -> Unit) {
+    TextButton(onClick = onClick) { Text("지도 보기") }
+}
+
+@Composable
+fun MapScreen(logs: List<SetLog>) {
+    Text("추억 지도", style = MaterialTheme.typography.titleLarge)
+    val context = LocalContext.current
+    val apiKey = remember(context) {
+        context.packageManager.getApplicationInfo(context.packageName, PackageManager.GET_META_DATA)
+            .metaData?.getString("com.google.android.geo.API_KEY")
+    }
+    if (apiKey.isNullOrBlank() || apiKey == "MISSING") {
+        Text("사용자 홈의 .gradle/gradle.properties에 MAPS_API_KEY를 설정하고 앱을 다시 빌드해 주세요.")
+        return
+    }
+    if (logs.isEmpty()) {
+        Text("아직 저장한 셋로그가 없어요.")
+        return
+    }
+
+    val positions = remember(logs) {
+        logs.associate { it.id to LatLng(it.latitude, it.longitude) }
+    }
+    val camera = rememberCameraPositionState {
+        position = CameraPosition.fromLatLngZoom(positions.values.first(), 16f)
+    }
+    val padding = with(LocalDensity.current) { 40.dp.roundToPx() }
+    val fitted = remember(positions) { mutableStateOf(false) }
+    GoogleMap(
+        modifier = Modifier.fillMaxSize(),
+        cameraPositionState = camera,
+        onMapLoaded = {
+            if (!fitted.value && positions.values.distinct().size > 1) {
+                fitted.value = true
+                val bounds = LatLngBounds.builder()
+                positions.values.forEach { bounds.include(it) }
+                camera.move(CameraUpdateFactory.newLatLngBounds(bounds.build(), padding))
+            }
+        }
+    ) {
+        positions.forEach { (id, position) ->
+            key(id) {
+                Marker(state = rememberMarkerState(position = position))
+            }
+        }
+    }
+}
