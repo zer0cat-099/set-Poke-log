@@ -24,9 +24,6 @@ class SetLogRepository(context: Context) {
         photoDataSource.deleteInternalPhoto(log.photoUri)
     }
 
-    suspend fun fillKoreanName(pokemonId: Int, name: String) =
-        roomDataSource.fillKoreanName(pokemonId, name)
-
     suspend fun updateCaption(id: Long, caption: String): Boolean =
         roomDataSource.updateCaption(id, caption.trim()) == 1
 

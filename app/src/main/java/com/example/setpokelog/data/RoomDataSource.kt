@@ -20,8 +20,5 @@ class RoomDataSource(context: Context) {
 
     suspend fun delete(log: SetLog): Int = dao.delete(log)
 
-    suspend fun fillKoreanName(pokemonId: Int, name: String) =
-        dao.fillKoreanName(pokemonId, name)
-
     suspend fun updateCaption(id: Long, caption: String): Int = dao.updateCaption(id, caption)
 }
