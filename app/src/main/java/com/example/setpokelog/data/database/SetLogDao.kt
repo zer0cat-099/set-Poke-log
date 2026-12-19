@@ -14,6 +14,9 @@ interface SetLogDao {
     @Query("UPDATE set_logs SET caption = :caption WHERE id = :id")
     suspend fun updateCaption(id: Long, caption: String): Int
 
+    @Query("UPDATE set_logs SET koreanName = :name WHERE pokemonId = :pokemonId AND koreanName IS NULL")
+    suspend fun fillKoreanName(pokemonId: Int, name: String)
+
     @Delete
     suspend fun delete(log: SetLog): Int
 

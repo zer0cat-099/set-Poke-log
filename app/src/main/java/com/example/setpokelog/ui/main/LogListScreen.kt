@@ -89,6 +89,7 @@ fun LogListScreen(showMap: Boolean, onCloseMap: () -> Unit) {
             items(logs, key = { it.id }) { log ->
                 LaunchedEffect(log.pokemonId) {
                     logViewModel.loadPokemon(log.pokemonId)
+                    if (log.koreanName == null) logViewModel.fillKoreanName(log.pokemonId)
                 }
                 LogCard(
                     log = log,
@@ -196,7 +197,7 @@ private fun LogCard(
                     )
                 }
                 Column(Modifier.weight(1f)) {
-                    Text(pokemon?.name ?: "No. ${log.pokemonId}")
+                    Text(log.koreanName ?: "No. ${log.pokemonId}")
                     Text(
                         text = DateFormat.format("a h:mm", log.savedAt).toString(),
                         style = MaterialTheme.typography.bodySmall

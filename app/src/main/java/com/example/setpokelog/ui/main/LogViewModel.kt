@@ -107,6 +107,22 @@ class LogViewModel(
         }
     }
 
+    private val loadingNames = mutableSetOf<Int>()
+
+    fun fillKoreanName(id: Int) {
+        if (!loadingNames.add(id)) return
+        viewModelScope.launch {
+            try {
+                val name = pokemonRepository.getKoreanName(id) ?: return@launch
+                logRepository.fillKoreanName(id, name)
+            } catch (_: android.database.sqlite.SQLiteException) {
+                // 기존 기록은 다음 조회에서 다시 시도한다.
+            } finally {
+                loadingNames.remove(id)
+            }
+        }
+    }
+
     fun loadPokemon(id: Int) {
         if (id in _pokemonById || !loadingIds.add(id)) return
         viewModelScope.launch {
