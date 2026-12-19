@@ -70,7 +70,7 @@ fun MainRoute() {
             composable(PHOTO) { PhotoScreen() }
             composable(LOG_LIST) {
                 BackHandler(enabled = showMap) { showMap = false }
-                LogListScreen(showMap) { showMap = true }
+                LogListScreen(showMap, onOpenMap = { showMap = true }, onCloseMap = { showMap = false })
             }
         }
     }
