@@ -15,8 +15,13 @@ class PhotoViewModel(
     private val photoRepository: PhotoRepository,
     private val logRepository: LogRepository
 ) : ViewModel() {
-    var saveState by mutableStateOf(SaveState.Ready)
-        private set
+    private var _saving by mutableStateOf(false)
+    val saving: Boolean
+        get() = _saving
+
+    private var _saveSucceeded by mutableStateOf<Boolean?>(null)
+    val saveSucceeded: Boolean?
+        get() = _saveSucceeded
 
     var photoUri by mutableStateOf<Uri?>(null)
         private set
@@ -43,24 +48,25 @@ class PhotoViewModel(
     }
 
     fun resetSave() {
-        if (saveState != SaveState.Saving) saveState = SaveState.Ready
+        if (!saving) _saveSucceeded = null
     }
 
     fun saveLog(pokemonId: Int, latitude: Double, longitude: Double) {
         val uri = photoUri ?: return
-        if (saveState == SaveState.Saving || saveState == SaveState.Saved) return
-        saveState = SaveState.Saving
+        if (saving || saveSucceeded == true) return
+        _saving = true
+        _saveSucceeded = null
         viewModelScope.launch {
             try {
                 logRepository.save(uri, pokemonId, latitude, longitude)
-                saveState = SaveState.Saved
+                _saveSucceeded = true
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
-                saveState = SaveState.Failed
+                _saveSucceeded = false
+            } finally {
+                _saving = false
             }
         }
     }
 }
-
-enum class SaveState { Ready, Saving, Saved, Failed }

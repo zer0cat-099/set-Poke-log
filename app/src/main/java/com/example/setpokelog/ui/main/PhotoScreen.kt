@@ -50,7 +50,8 @@ fun PhotoScreen() {
             PokemonRepository(PokemonDataSource())
         )
     }
-    val saving = photoViewModel.saveState == SaveState.Saving
+    val saving = photoViewModel.saving
+    val saveSucceeded = photoViewModel.saveSucceeded
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -153,17 +154,17 @@ fun PhotoScreen() {
                         photoViewModel.saveLog(pokemon.id, location.latitude, location.longitude)
                     }
                 },
-                enabled = location != null && !saving && photoViewModel.saveState != SaveState.Saved,
+                enabled = location != null && !saving && saveSucceeded != true,
                 modifier = Modifier.fillMaxWidth()
             ) {
-                Text(when (photoViewModel.saveState) {
-                    SaveState.Ready -> "셋로그 저장하기"
-                    SaveState.Saving -> "저장 중…"
-                    SaveState.Saved -> "셋로그 저장 완료"
-                    SaveState.Failed -> "다시 저장하기"
+                Text(when {
+                    saving -> "저장 중…"
+                    saveSucceeded == true -> "셋로그 저장 완료"
+                    saveSucceeded == false -> "다시 저장하기"
+                    else -> "셋로그 저장하기"
                 })
             }
-            if (photoViewModel.saveState == SaveState.Failed) {
+            if (saveSucceeded == false) {
                 Text("저장하지 못했어요. 사진과 저장 공간을 확인해 주세요.")
             }
         }
