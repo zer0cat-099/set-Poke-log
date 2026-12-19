@@ -26,6 +26,7 @@ import coil3.compose.AsyncImage
 import com.example.setpokelog.R
 import com.example.setpokelog.data.LocationDataSource
 import com.example.setpokelog.data.LocationRepository
+import com.example.setpokelog.data.SetLogRepository
 import com.example.setpokelog.data.PhotoDataSource
 import com.example.setpokelog.data.PhotoRepository
 import com.example.setpokelog.data.PokemonDataSource
@@ -36,7 +37,8 @@ fun PhotoScreen() {
     val context = LocalContext.current
     val photoViewModel = viewModel {
         PhotoViewModel(
-            PhotoRepository(PhotoDataSource(context.applicationContext))
+            PhotoRepository(PhotoDataSource(context.applicationContext)),
+            SetLogRepository(context.applicationContext)
         )
     }
     val locationViewModel = viewModel {
@@ -49,6 +51,8 @@ fun PhotoScreen() {
             PokemonRepository(PokemonDataSource(context.getString(R.string.api_url)))
         )
     }
+    val saving = photoViewModel.saving
+    val saveSucceeded = photoViewModel.saveSucceeded
     val locationLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
     ) { permissions ->
@@ -94,7 +98,13 @@ fun PhotoScreen() {
                 Text("No. ${pokemon.id} · ${pokemon.name}")
             }
             pokemonViewModel.matchError?.let { Text(it) }
-            Button(onClick = pokemonViewModel::findPokemon, enabled = !pokemonViewModel.finding) {
+            Button(
+                onClick = {
+                    photoViewModel.resetSave()
+                    pokemonViewModel.findPokemon()
+                },
+                enabled = !saving && !pokemonViewModel.finding
+            ) {
                 Text(when {
                     pokemonViewModel.finding -> "찾는 중…"
                     pokemonViewModel.matchError != null -> "다시 시도"
@@ -103,7 +113,7 @@ fun PhotoScreen() {
                 })
             }
         }
-        Button(onClick = {
+        Button(enabled = !saving, onClick = {
             try {
                 takePictureLauncher.launch(photoViewModel.prepareTakePicture())
             } catch (_: SecurityException) {
@@ -116,14 +126,14 @@ fun PhotoScreen() {
         }) {
             Text("사진 촬영하기")
         }
-        Button(onClick = {
+        Button(enabled = !saving, onClick = {
             pickVisualMediaLauncher.launch(
                 PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
             )
         }) {
             Text("갤러리에서 선택")
         }
-        Button(onClick = {
+        Button(enabled = !saving, onClick = {
             locationLauncher.launch(
                 arrayOf(Manifest.permission.ACCESS_FINE_LOCATION, Manifest.permission.ACCESS_COARSE_LOCATION)
             )
@@ -134,5 +144,30 @@ fun PhotoScreen() {
             Text("위도 ${it.latitude} · 경도 ${it.longitude}")
         }
         locationViewModel.locationMessage?.let { Text(it) }
+
+        val pokemon = pokemonViewModel.pokemon
+        val location = locationViewModel.location
+        if (pokemon != null) {
+            if (location == null) Text("저장하려면 현재 위치를 확인해 주세요.")
+            Button(
+                onClick = {
+                    if (location != null) {
+                        photoViewModel.saveLog(pokemon.id, location.latitude, location.longitude)
+                    }
+                },
+                enabled = location != null && !saving && saveSucceeded != true,
+                modifier = Modifier.fillMaxWidth()
+            ) {
+                Text(when {
+                    saving -> "저장 중…"
+                    saveSucceeded == true -> "셋로그 저장 완료"
+                    saveSucceeded == false -> "다시 저장하기"
+                    else -> "셋로그 저장하기"
+                })
+            }
+            if (saveSucceeded == false) {
+                Text("저장하지 못했어요. 사진과 저장 공간을 확인해 주세요.")
+            }
+        }
     }
 }
