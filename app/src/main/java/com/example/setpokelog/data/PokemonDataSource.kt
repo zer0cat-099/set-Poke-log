@@ -26,6 +26,14 @@ class PokemonDataSource(baseUrl: String) {
             .create(PokeApiService::class.java)
     }
 
+    suspend fun getKoreanName(id: Int): String? = try {
+        service.getSpecies(id).koreanName()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
     suspend fun getPokemon(id: Int): ApiResult<Root> {
         return try {
             val response = service.getPokemon(id)

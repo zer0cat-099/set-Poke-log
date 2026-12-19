@@ -17,28 +17,41 @@ class PokemonViewModel(
 ) : ViewModel() {
     var pokemon by mutableStateOf<Root?>(null)
         private set
+    var koreanName by mutableStateOf<String?>(null)
+        private set
     var matchError by mutableStateOf<String?>(null)
         private set
     var finding by mutableStateOf(false)
         private set
     private var matchJob: Job? = null
+    private var previousId: Int? = null
 
     fun findPokemon() {
         if (finding) return
+        matchJob?.cancel()
+        koreanName = null
         finding = true
         pokemon = null
         matchError = null
         matchJob = viewModelScope.launch {
-            val result = pokemonRepository.findPokemon()
+            val result = pokemonRepository.findPokemon(previousId)
             ensureActive()
             when (result) {
-                is ApiResult.Success -> pokemon = result.data
+                is ApiResult.Success -> {
+                    pokemon = result.data
+                    previousId = result.data.id
+                }
                 ApiResult.NetworkError -> matchError = "네트워크 연결을 확인해 주세요."
                 is ApiResult.HttpError -> matchError = "서버 요청에 실패했어요."
                 ApiResult.EmptyBody, is ApiResult.UnexpectedError ->
                     matchError = "포켓몬 정보를 불러오지 못했어요."
             }
             finding = false
+            pokemon?.let { resultPokemon ->
+                val name = pokemonRepository.getKoreanName(resultPokemon.id)
+                ensureActive()
+                if (pokemon === resultPokemon) koreanName = name
+            }
         }
     }
 
@@ -50,6 +63,8 @@ class PokemonViewModel(
 
     fun resetMatch() {
         matchJob?.cancel()
+        previousId = null
+        koreanName = null
         pokemon = null
         matchError = null
         finding = false
